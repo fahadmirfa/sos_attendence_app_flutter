@@ -1,0 +1,492 @@
+
+import 'package:flutter/material.dart';
+
+import '../../utils/app_colors.dart';
+import 'package:file_picker/file_picker.dart';
+
+class OfficialVisitScreen extends StatefulWidget {
+  const OfficialVisitScreen({super.key});
+
+  @override
+  State<OfficialVisitScreen> createState() =>
+      _OfficialVisitScreenState();
+}
+
+class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _otherReasonController =
+  TextEditingController();
+
+  final TextEditingController _detailController =
+  TextEditingController();
+
+  String? _selectedReason;
+
+  TimeOfDay? _checkInTime;
+  TimeOfDay? _checkOutTime;
+
+  PlatformFile? _selectedFile;
+
+  bool _isSubmitting = false;
+
+  final List<String> _reasons = [
+    'Outstation Visit',
+    'Official Meeting',
+    'Official Emergency',
+    'Domestic Shipment',
+    'Other',
+  ];
+
+
+
+
+  Future<void> _selectTime(bool isCheckIn) async {
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: isCheckIn
+          ? (_checkInTime ?? TimeOfDay.now())
+          : (_checkOutTime ?? TimeOfDay.now()),
+    );
+
+    if (pickedTime != null) {
+      setState(() {
+        if (isCheckIn) {
+          _checkInTime = pickedTime;
+        } else {
+          _checkOutTime = pickedTime;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickAttachment() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        allowMultiple: false,
+        withData: false,
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        setState(() {
+          _selectedFile = result.files.first;
+        });
+      }
+    } catch (e) {
+      _showMessage('Unable to select attachment: $e');
+    }
+  }
+
+  void _removeAttachment() {
+    setState(() {
+      _selectedFile = null;
+    });
+  }
+
+  String _formatTime(TimeOfDay? time) {
+    if (time == null) return 'Select Time';
+
+    return time.format(context);
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_checkInTime == null || _checkOutTime == null) {
+      _showMessage('Please select both Check In and Check Out times.');
+      return;
+    }
+
+    if (_checkOutTime!.hour * 60 + _checkOutTime!.minute <
+        _checkInTime!.hour * 60 + _checkInTime!.minute) {
+      _showMessage(
+        'Check Out time cannot be earlier than Check In time.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    // Temporary dummy submission.
+    await Future.delayed(const Duration(seconds: 1));
+
+    if (!mounted) return;
+
+    setState(() {
+      _isSubmitting = false;
+    });
+
+    _showMessage('Official visit details submitted successfully.');
+
+    Navigator.pop(context);
+  }
+
+  @override
+  void dispose() {
+    _otherReasonController.dispose();
+    _detailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+
+      appBar: AppBar(
+        title: const Text(
+          'Official Visit Attendance',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+      ),
+
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(18),
+
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Select Reason
+                _buildLabel('Select Reason'),
+
+                const SizedBox(height: 9),
+
+                DropdownButtonFormField<String>(
+                  value: _selectedReason,
+                  isExpanded: true,
+                  decoration: _inputDecoration(
+                    hint: 'Select visit reason',
+                    icon: Icons.category_outlined,
+                  ),
+                  items: _reasons.map((reason) {
+                    return DropdownMenuItem(
+                      value: reason,
+                      child: Text(reason),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedReason = value;
+                      _otherReasonController.clear();
+                    });
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please select a reason';
+                    }
+                    return null;
+                  },
+                ),
+
+                // Other Reason
+                if (_selectedReason == 'Other') ...[
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Enter Other Reason *'),
+
+                  const SizedBox(height: 9),
+
+                  TextFormField(
+                    controller: _otherReasonController,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: _inputDecoration(
+                      hint: 'Enter your reason',
+                      icon: Icons.edit_note_rounded,
+                    ),
+                    validator: (value) {
+                      if (_selectedReason == 'Other' &&
+                          (value == null || value.trim().isEmpty)) {
+                        return 'Other reason is required';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+
+                const SizedBox(height: 24),
+
+                // Check In Time
+                _buildLabel('Check In Time'),
+
+                const SizedBox(height: 9),
+
+                _buildTimePicker(
+                  title: 'Check In',
+                  time: _checkInTime,
+                  icon: Icons.login_rounded,
+                  color: AppColors.success,
+                  onTap: () => _selectTime(true),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Check Out Time
+                _buildLabel('Check Out Time'),
+
+                const SizedBox(height: 9),
+
+                _buildTimePicker(
+                  title: 'Check Out',
+                  time: _checkOutTime,
+                  icon: Icons.logout_rounded,
+                  color: AppColors.danger,
+                  onTap: () => _selectTime(false),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Attachment
+                _buildLabel('Attachment'),
+
+                const SizedBox(height: 9),
+
+                InkWell(
+                  onTap: _pickAttachment,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.cloud_upload_outlined,
+                          size: 40,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Select Attachment',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const Text(
+                          'Browse files from your device',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_selectedFile != null) ...[
+                  const SizedBox(height: 12),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.insert_drive_file,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(_selectedFile!.name),
+                    subtitle: Text(
+                      '${(_selectedFile!.size / 1024).toStringAsFixed(1)} KB',
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close, color: Colors.red),
+                      onPressed: _removeAttachment,
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 24),
+
+                // Visit Details
+                _buildLabel('Enter Visit Detail'),
+
+                const SizedBox(height: 9),
+
+                TextFormField(
+                  controller: _detailController,
+                  maxLines: 5,
+                  minLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: _inputDecoration(
+                    hint: 'Enter your official visit details...',
+                    icon: Icons.description_outlined,
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
+                // Submit Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed:
+                    _isSubmitting ? null : _submitForm,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator(
+                      color: Colors.white,
+                    )
+                        : const Text(
+                      'SUBMIT VISIT',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(
+        icon,
+        color: AppColors.textSecondary,
+        size: 21,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.border,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.border,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.primary,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimePicker({
+    required String title,
+    required TimeOfDay? time,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              height: 42,
+              width: 42,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: color,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    _formatTime(time),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Icon(
+              Icons.access_time_rounded,
+              color: AppColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

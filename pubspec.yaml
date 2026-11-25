@@ -1,0 +1,30 @@
+name: sos_attendence_app
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  file_picker: ^10.3.10
+  shared_preferences: ^2.5.4
+  crypto: ^3.0.7
+  mobile_scanner: ^7.0.1
+  camera: ^0.12.0+2
+  http: ^1.6.0
+  http_parser: ^4.1.2
+  google_mlkit_face_detection: ^0.14.0
+  google_mlkit_commons: ^0.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
