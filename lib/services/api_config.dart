@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+/*
+ * Is class ka maqsad API URL aur verification settings ko markazi jagah dena hai.
+ */
 class ApiConfig {
   // Override at build time with --dart-define=APP_ENV=production and
   // --dart-define=API_BASE_URL=https://your-api.example.com.
@@ -22,6 +25,12 @@ class ApiConfig {
   );
   static const int maxEnrollmentImageBytes = 5 * 1024 * 1024;
 
+  /*
+   * Is getter ka maqsad ghalat retry limit ko request se pehle rokna hai.
+   */
+  /*
+   * Is getter ka maqsad retry limit valid ho tabhi uski value return karna hai.
+   */
   static int get validatedMaxVerificationAttempts {
     if (maxVerificationAttempts < 1 || maxVerificationAttempts > 10) {
       throw StateError('MAX_VERIFICATION_ATTEMPTS must be between 1 and 10.');
@@ -29,9 +38,18 @@ class ApiConfig {
     return maxVerificationAttempts;
   }
 
+  /*
+   * Is getter ka maqsad current environment ke liye sahi server URL dena hai.
+   */
+  /*
+   * Is getter ka maqsad selected environment ka verified base URL dena hai.
+   */
   static String get baseUrl => resolveBaseUrl(environment, _configuredBaseUrl);
 
   @visibleForTesting
+  /*
+   * Is function ka maqsad environment ke mutabiq API URL validate karna hai.
+   */
   static String resolveBaseUrl(String environment, String configuredBaseUrl) {
     final configured = configuredBaseUrl.trim();
     if (environment == 'production') {

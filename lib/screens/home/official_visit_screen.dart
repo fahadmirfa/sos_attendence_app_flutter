@@ -1,25 +1,33 @@
-
 import 'package:flutter/material.dart';
 
 import '../../utils/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
 
+/*
+ * Is screen ka maqsad official visit attendance details enter karwana hai.
+ */
 class OfficialVisitScreen extends StatefulWidget {
+  /*
+   * Is constructor ka maqsad official visit form screen banana hai.
+   */
   const OfficialVisitScreen({super.key});
 
   @override
-  State<OfficialVisitScreen> createState() =>
-      _OfficialVisitScreenState();
+  /*
+   * Is function ka maqsad official visit form ka state object banana hai.
+   */
+  State<OfficialVisitScreen> createState() => _OfficialVisitScreenState();
 }
 
+/*
+ * Is state class ka maqsad visit form fields aur submission state manage karna hai.
+ */
 class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _otherReasonController =
-  TextEditingController();
+  final TextEditingController _otherReasonController = TextEditingController();
 
-  final TextEditingController _detailController =
-  TextEditingController();
+  final TextEditingController _detailController = TextEditingController();
 
   String? _selectedReason;
 
@@ -38,9 +46,9 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     'Other',
   ];
 
-
-
-
+  /*
+   * Is function ka maqsad check-in ya check-out ka waqt select karna hai.
+   */
   Future<void> _selectTime(bool isCheckIn) async {
     final TimeOfDay? pickedTime = await showTimePicker(
       context: context,
@@ -60,6 +68,9 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad form ke liye supporting file select karna hai.
+   */
   Future<void> _pickAttachment() async {
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -78,24 +89,36 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad selected supporting file ko form se hatana hai.
+   */
   void _removeAttachment() {
     setState(() {
       _selectedFile = null;
     });
   }
 
+  /*
+   * Is function ka maqsad selected time ko readable text mein dikhana hai.
+   */
   String _formatTime(TimeOfDay? time) {
     if (time == null) return 'Select Time';
 
     return time.format(context);
   }
 
+  /*
+   * Is function ka maqsad form ka status message user ko dikhana hai.
+   */
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /*
+   * Is function ka maqsad visit form validate karke submission complete karna hai.
+   */
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -108,9 +131,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
 
     if (_checkOutTime!.hour * 60 + _checkOutTime!.minute <
         _checkInTime!.hour * 60 + _checkInTime!.minute) {
-      _showMessage(
-        'Check Out time cannot be earlier than Check In time.',
-      );
+      _showMessage('Check Out time cannot be earlier than Check In time.');
       return;
     }
 
@@ -133,6 +154,9 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
   }
 
   @override
+  /*
+   * Is function ka maqsad form ke controllers ko release karna hai.
+   */
   void dispose() {
     _otherReasonController.dispose();
     _detailController.dispose();
@@ -140,6 +164,9 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
   }
 
   @override
+  /*
+   * Is function ka maqsad official visit attendance form render karna hai.
+   */
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -179,10 +206,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
                     icon: Icons.category_outlined,
                   ),
                   items: _reasons.map((reason) {
-                    return DropdownMenuItem(
-                      value: reason,
-                      child: Text(reason),
-                    );
+                    return DropdownMenuItem(value: reason, child: Text(reason));
                   }).toList(),
                   onChanged: (value) {
                     setState(() {
@@ -336,8 +360,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed:
-                    _isSubmitting ? null : _submitForm,
+                    onPressed: _isSubmitting ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -347,17 +370,15 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
                       elevation: 0,
                     ),
                     child: _isSubmitting
-                        ? const CircularProgressIndicator(
-                      color: Colors.white,
-                    )
+                        ? const CircularProgressIndicator(color: Colors.white)
                         : const Text(
-                      'SUBMIT VISIT',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
+                            'SUBMIT VISIT',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -370,6 +391,9 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     );
   }
 
+  /*
+   * Is function ka maqsad form field ka consistent label banana hai.
+   */
   Widget _buildLabel(String text) {
     return Text(
       text,
@@ -387,39 +411,28 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(
-        icon,
-        color: AppColors.textSecondary,
-        size: 21,
-      ),
+      prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 21),
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.border,
-        ),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.border,
-        ),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
     );
   }
 
+  /*
+   * Is function ka maqsad selected time ko pick karne wala field dikhana hai.
+   */
   Widget _buildTimePicker({
     required String title,
     required TimeOfDay? time,
@@ -435,9 +448,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.border,
-          ),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
@@ -448,10 +459,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
                 color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                icon,
-                color: color,
-              ),
+              child: Icon(icon, color: color),
             ),
 
             const SizedBox(width: 12),
@@ -480,10 +488,7 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
               ),
             ),
 
-            const Icon(
-              Icons.access_time_rounded,
-              color: AppColors.primary,
-            ),
+            const Icon(Icons.access_time_rounded, color: AppColors.primary),
           ],
         ),
       ),

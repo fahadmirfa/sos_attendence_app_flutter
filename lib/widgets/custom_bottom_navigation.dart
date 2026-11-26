@@ -1,14 +1,22 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/navigation_provider.dart';
 import '../utils/app_colors.dart';
 
+/*
+ * Is widget ka maqsad app ke tamam main tabs ke liye alag bottom bar dena hai.
+ */
 class CustomBottomNavigation extends StatelessWidget {
+  /*
+   * Is constructor ka maqsad reusable bottom bar widget banana hai.
+   */
   const CustomBottomNavigation({super.key});
 
   @override
+  /*
+   * Is function ka maqsad selected tab ke sath bottom bar dikhana hai.
+   */
   Widget build(BuildContext context) {
     return Consumer<NavigationProvider>(
       builder: (context, navigation, child) {

@@ -11,7 +11,13 @@ import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
 
+/*
+ * Is class ka maqsad backend se attendance aur face related requests handle karna hai.
+ */
 class ApiService {
+  /*
+   * Is constructor ka maqsad HTTP client aur request settings configure karna hai.
+   */
   ApiService({
     http.Client? client,
     Duration requestTimeout = const Duration(seconds: 60),
@@ -26,12 +32,21 @@ class ApiService {
   final Duration _requestTimeout;
   final String _bearerToken;
 
+  /*
+   * Is getter ka maqsad configured token ho to authorization header banana hai.
+   */
   Map<String, String> get _authenticationHeaders => _bearerToken.isEmpty
       ? const <String, String>{}
       : <String, String>{'Authorization': 'Bearer $_bearerToken'};
 
+  /*
+   * Is function ka maqsad HTTP client ke resources band karna hai.
+   */
   void close() => _client.close();
 
+  /*
+   * Is function ka maqsad health endpoint se backend connection check karna hai.
+   */
   Future<bool> checkBackendConnection() async {
     try {
       final response = await _client
@@ -45,6 +60,9 @@ class ApiService {
     }
   }
 
+  /*
+   * Is function ka maqsad startup par backend connection ka natija log karna hai.
+   */
   Future<void> testConnection() async {
     final result = await checkBackendConnection();
 
@@ -55,6 +73,9 @@ class ApiService {
     }
   }
 
+  /*
+   * Is function ka maqsad employee ki face image backend par enroll karna hai.
+   */
   Future<Map<String, dynamic>> registerEmployeeFace({
     required String employeeId,
     required Uint8List imageBytes,
@@ -89,9 +110,9 @@ class ApiService {
       throw ArgumentError('Select a valid JPG, JPEG, or PNG image.');
     }
 
-    final uri = Uri.parse(ApiConfig.employeeRegistration).replace(
-      queryParameters: {'employee_id': normalizedId},
-    );
+    final uri = Uri.parse(
+      ApiConfig.employeeRegistration,
+    ).replace(queryParameters: {'employee_id': normalizedId});
     final request = http.MultipartRequest('POST', uri)
       ..headers.addAll(_authenticationHeaders)
       ..files.add(
@@ -164,6 +185,9 @@ class ApiService {
   }
 
   // Upload exactly one image to the existing attendance verification route.
+  /*
+   * Is function ka maqsad QR aur face data ke zariye attendance verify karna hai.
+   */
   Future<Map<String, dynamic>> verifyAttendance({
     required String employeeId,
     required XFile image,
@@ -253,8 +277,14 @@ class ApiService {
   }
 }
 
+/*
+ * Is enum ka maqsad API failure ko uski qisam ke mutabiq pehchan dena hai.
+ */
 enum ApiFailureKind { timeout, connection, http, invalidResponse }
 
+/*
+ * Is class ka maqsad API error ka message, type aur status code rakhna hai.
+ */
 class ApiException implements Exception {
   const ApiException(this.message, {required this.kind, this.statusCode});
 
@@ -263,5 +293,8 @@ class ApiException implements Exception {
   final int? statusCode;
 
   @override
+  /*
+   * Is function ka maqsad API error ko seedha readable text mein dena hai.
+   */
   String toString() => message;
 }

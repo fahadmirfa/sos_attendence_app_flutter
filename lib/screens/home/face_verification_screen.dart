@@ -10,11 +10,17 @@ import '../../services/api_config.dart';
 import '../../services/api_service.dart';
 import '../../services/sequential_verification_runner.dart';
 
+/*
+ * Is screen ka maqsad live camera frames se employee identity verify karna hai.
+ */
 class FaceVerificationScreen extends StatefulWidget {
   final String employeeId;
   final String attendanceType;
   final String qrValue;
 
+  /*
+   * Is constructor ka maqsad employee aur QR attendance details receive karna hai.
+   */
   const FaceVerificationScreen({
     super.key,
     required this.employeeId,
@@ -23,9 +29,15 @@ class FaceVerificationScreen extends StatefulWidget {
   });
 
   @override
+  /*
+   * Is function ka maqsad verification screen ka state object banana hai.
+   */
   State<FaceVerificationScreen> createState() => _FaceVerificationScreenState();
 }
 
+/*
+ * Is state class ka maqsad camera frames aur verification flow manage karna hai.
+ */
 class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   CameraController? _cameraController;
 
@@ -59,6 +71,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   Color _boxColor = Colors.red;
 
   @override
+  /*
+   * Is function ka maqsad screen khulte hi camera initialization shuru karna hai.
+   */
   void initState() {
     super.initState();
 
@@ -74,6 +89,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     _initializeCamera();
   }
 
+  /*
+   * Is function ka maqsad front camera start karke frame stream tayar karna hai.
+   */
   Future<void> _initializeCamera() async {
     try {
       final cameras = await availableCameras();
@@ -118,6 +136,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad incoming frame ko check karke stable face dhoondna hai.
+   */
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isProcessing ||
         _isCapturing ||
@@ -258,6 +279,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad dekhna hai ke face frame mein stable position par hai.
+   */
   bool _isFaceStable(Rect current, Size imageSize) {
     final previous = _previousFaceRect;
 
@@ -279,6 +303,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
         heightDifference < 0.15;
   }
 
+  /*
+   * Is function ka maqsad image capture karke backend verification chalana hai.
+   */
   Future<void> _captureAndVerify() async {
     final controller = _cameraController;
     final maxAttempts = ApiConfig.validatedMaxVerificationAttempts;
@@ -313,7 +340,8 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
         onAttempt: (attempt) {
           if (!mounted) return;
           setState(() {
-            _statusMessage = 'Capturing image... Attempt ${attempt} of ${maxAttempts}';
+            _statusMessage =
+                'Capturing image... Attempt ${attempt} of ${maxAttempts}';
             _boxColor = Colors.orange;
           });
         },
@@ -417,6 +445,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad attempt response parse karke screen state update karna hai.
+   */
   bool _recordAttemptResponse(
     Map<String, dynamic> response,
     int attempt,
@@ -476,13 +507,16 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
             : attempt < maxAttempts
             ? 'Verification failed. Attempt ${attempt} of ${maxAttempts}; trying next image...'
             : 'Verification failed after ${maxAttempts} attempts.'
-                '${frameErrors.isNotEmpty ? ' ${frameErrors.take(2).join(' ')}' : ''}';
+                  '${frameErrors.isNotEmpty ? ' ${frameErrors.take(2).join(' ')}' : ''}';
       });
     }
 
     return verified;
   }
 
+  /*
+   * Is function ka maqsad verification ke baad temporary image file delete karna hai.
+   */
   Future<void> _deleteTemporaryImage(XFile image) async {
     try {
       final file = File(image.path);
@@ -492,6 +526,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     }
   }
 
+  /*
+   * Is function ka maqsad verification error ko user-friendly message mein badalna hai.
+   */
   String _verificationErrorMessage(Object error) {
     if (error is ApiException) {
       switch (error.kind) {
@@ -534,6 +571,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   }
 
   @override
+  /*
+   * Is function ka maqsad camera aur image detector resources release karna hai.
+   */
   void dispose() {
     _cameraController?.dispose();
     _faceDetector.close();
@@ -542,6 +582,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   }
 
   @override
+  /*
+   * Is function ka maqsad camera verification interface render karna hai.
+   */
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
@@ -590,6 +633,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     );
   }
 
+  /*
+   * Is function ka maqsad camera preview ya initialization status dikhana hai.
+   */
   Widget _buildCameraPreview() {
     if (!_isCameraInitialized || _cameraController == null) {
       return const ColoredBox(color: Colors.black);
@@ -598,6 +644,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     return Positioned.fill(child: CameraPreview(_cameraController!));
   }
 
+  /*
+   * Is function ka maqsad verification screen ka title aur close action dikhana hai.
+   */
   Widget _buildTopBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -631,6 +680,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     );
   }
 
+  /*
+   * Is function ka maqsad verification status aur frame progress dikhana hai.
+   */
   Widget _buildVerificationInfo() {
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -729,9 +781,19 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     );
   }
 
+  /*
+   * Is function ka maqsad ek frame ke liveness aur identity results dikhana hai.
+   */
   Widget _buildFrameResult(FaceFrameResult frame) {
+    /*
+     * Is local helper ka maqsad probability ko percent text mein dikhana hai.
+     */
     String percent(double? value) =>
         value == null ? '--' : '${(value * 100).toStringAsFixed(1)}%';
+
+    /*
+     * Is local helper ka maqsad face similarity ko readable number mein dikhana hai.
+     */
     String similarity(double? value) =>
         value == null ? '--' : value.toStringAsFixed(3);
 
@@ -795,6 +857,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     );
   }
 
+  /*
+   * Is function ka maqsad probability value ko chhote info card mein dikhana hai.
+   */
   Widget _probabilityCard({required String title, required String value}) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -825,6 +890,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   }
 }
 
+/*
+ * Is painter ka maqsad camera preview par detected face ka box draw karna hai.
+ */
 class FaceBoxPainter extends CustomPainter {
   final Rect faceRect;
   final Size imageSize;
@@ -837,6 +905,9 @@ class FaceBoxPainter extends CustomPainter {
   });
 
   @override
+  /*
+   * Is function ka maqsad detected face ke gird visual box paint karna hai.
+   */
   void paint(Canvas canvas, Size size) {
     if (imageSize.width <= 0 || imageSize.height <= 0) return;
 
@@ -877,6 +948,9 @@ class FaceBoxPainter extends CustomPainter {
   }
 
   @override
+  /*
+   * Is function ka maqsad purane aur naye face box data compare karna hai.
+   */
   bool shouldRepaint(covariant FaceBoxPainter oldDelegate) {
     return oldDelegate.faceRect != faceRect ||
         oldDelegate.imageSize != imageSize ||

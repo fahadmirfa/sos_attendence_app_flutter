@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
@@ -7,31 +6,44 @@ import '../../providers/auth_provider.dart';
 import '../../utils/app_colors.dart';
 import 'face_verification_screen.dart';
 
+/*
+ * Is screen ka maqsad attendance ke liye location QR code scan karna hai.
+ */
 class QRScannerScreen extends StatefulWidget {
   final String attendanceType;
 
-  const QRScannerScreen({
-    super.key,
-    required this.attendanceType,
-  });
+  /*
+   * Is constructor ka maqsad scan honay wali attendance type set karna hai.
+   */
+  const QRScannerScreen({super.key, required this.attendanceType});
 
   @override
-  State<QRScannerScreen> createState() =>
-      _QRScannerScreenState();
+  /*
+   * Is function ka maqsad scanner screen ka state object banana hai.
+   */
+  State<QRScannerScreen> createState() => _QRScannerScreenState();
 }
 
+/*
+ * Is state class ka maqsad scanner controller aur QR scan lifecycle manage karna hai.
+ */
 class _QRScannerScreenState extends State<QRScannerScreen> {
-  final MobileScannerController _controller =
-  MobileScannerController();
+  final MobileScannerController _controller = MobileScannerController();
 
   bool _isScanned = false;
 
   @override
+  /*
+   * Is function ka maqsad scanner controller release karke resources saaf karna hai.
+   */
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
+  /*
+   * Is function ka maqsad QR result check karke face verification kholna hai.
+   */
   Future<void> _onDetect(BarcodeCapture capture) async {
     if (_isScanned) return;
 
@@ -53,7 +65,9 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     final employeeId = context.read<AuthProvider>().employeeCode.trim();
     if (employeeId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in before checking attendance.')),
+        const SnackBar(
+          content: Text('Please log in before checking attendance.'),
+        ),
       );
       Navigator.pop(context);
       return;
@@ -72,6 +86,9 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   }
 
   @override
+  /*
+   * Is function ka maqsad camera preview aur scanning instructions dikhana hai.
+   */
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
@@ -104,10 +121,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
           const Text(
             'Place the QR code inside the scanning frame',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
 
           const SizedBox(height: 40),
@@ -118,10 +132,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                 width: 290,
                 height: 290,
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: AppColors.secondary,
-                    width: 4,
-                  ),
+                  border: Border.all(color: AppColors.secondary, width: 4),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 clipBehavior: Clip.hardEdge,
@@ -154,10 +165,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
             ),
           ),
 
-          const Text(
-            'Flashlight',
-            style: TextStyle(color: Colors.white70),
-          ),
+          const Text('Flashlight', style: TextStyle(color: Colors.white70)),
 
           const SizedBox(height: 35),
         ],

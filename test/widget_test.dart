@@ -10,7 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sos_attendence_app/main.dart';
 
+/*
+ * Is function ka maqsad app widget ke basic render test ko chalana hai.
+ */
 void main() {
+  /*
+   * Yeh test app render hone ke baad expected UI interaction verify karta hai.
+   */
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const AttendanceApp());

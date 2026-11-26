@@ -1,7 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sos_attendence_app/models/face_frame_result.dart';
 
+/*
+ * Is function ka maqsad face frame parsing aur attendance rules test karna hai.
+ */
 void main() {
+  /*
+   * Yeh test frame probabilities aur liveness plus identity requirements check karta hai.
+   */
   test('parses frame probabilities and requires liveness and identity', () {
     final frame = FaceFrameResult.fromJson({
       'frame': 2,
@@ -21,6 +27,9 @@ void main() {
     expect(frame.frameVerified, isTrue);
   });
 
+  /*
+   * Yeh test ensure karta hai ke liveness fail ho to frame reject hota hai.
+   */
   test('does not pass a frame when liveness fails', () {
     final frame = FaceFrameResult.fromJson({
       'frame': 1,
@@ -36,6 +45,9 @@ void main() {
     expect(frame.frameVerified, isFalse);
   });
 
+  /*
+   * Yeh test ensure karta hai ke identity mismatch par frame pass nahi hota.
+   */
   test('does not pass a frame when face identity fails', () {
     final frame = FaceFrameResult.fromJson({
       'frame': 1,
@@ -51,6 +63,9 @@ void main() {
     expect(frame.frameVerified, isFalse);
   });
 
+  /*
+   * Yeh test missing JSON fields ko safe defaults ke sath parse karta hai.
+   */
   test('handles missing per-frame values safely', () {
     final frame = FaceFrameResult.fromJson({'frame': 3});
 
@@ -60,6 +75,9 @@ void main() {
     expect(frame.frameVerified, isFalse);
   });
 
+  /*
+   * Yeh test required passing frames ki threshold verify karta hai.
+   */
   test('allows registered employee when four of five frames pass', () {
     final frames = List.generate(
       5,
@@ -84,6 +102,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test single attempt ko tabhi pass karta hai jab dono checks pass hon.
+   */
   test('accepts a single attempt only when identity and liveness pass', () {
     final frame = FaceFrameResult.fromJson({
       'frame': 1,
@@ -110,6 +131,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test doosre shakhs ki live frames ko attendance ke liye reject karta hai.
+   */
   test('rejects another person even when all frames are live', () {
     final frames = List.generate(
       5,
@@ -134,6 +158,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test identity match ke bawajood spoof frames reject karta hai.
+   */
   test('rejects spoof frames even with an identity match', () {
     final frames = List.generate(
       5,

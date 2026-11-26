@@ -11,21 +11,37 @@ import '../../services/api_service.dart';
 import '../../services/auth_repository.dart';
 import '../../utils/app_colors.dart';
 
+/*
+ * Is screen ka maqsad employee account aur face enrollment register karna hai.
+ */
 class RegisterScreen extends StatefulWidget {
+  /*
+   * Is constructor ka maqsad registration screen widget banana hai.
+   */
   const RegisterScreen({super.key});
 
   @override
+  /*
+   * Is function ka maqsad registration screen ka state object banana hai.
+   */
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
+/*
+ * Is state class ka maqsad registration form, camera aur upload state sambhalna hai.
+ */
 class _RegisterScreenState extends State<RegisterScreen>
     with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
   final _employeeIdController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _apiService = ApiService();
 
+  /*
+   * Is getter ka maqsad active camera controller state se wapas dena hai.
+   */
   CameraController? _cameraController;
   Uint8List? _imageBytes;
   String? _imageName;
@@ -37,12 +53,18 @@ class _RegisterScreenState extends State<RegisterScreen>
   bool _registrationSucceeded = false;
 
   @override
+  /*
+   * Is function ka maqsad lifecycle observer ko camera handling ke liye register karna hai.
+   */
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
+  /*
+   * Is function ka maqsad app background mein jane par camera release karna hai.
+   */
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -51,12 +73,16 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   @override
+  /*
+   * Is function ka maqsad camera, controllers aur temporary data release karna hai.
+   */
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     final camera = _cameraController;
     _cameraController = null;
     if (camera != null) camera.dispose();
     _employeeIdController.dispose();
+    _nameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _apiService.close();
@@ -64,6 +90,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     super.dispose();
   }
 
+  /*
+   * Is function ka maqsad face photo lene ke liye available camera kholna hai.
+   */
   Future<void> _openCamera() async {
     if (_isCameraInitializing || _isSubmitting || !mounted) return;
     setState(() {
@@ -111,6 +140,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
+  /*
+   * Is function ka maqsad camera se face photo le kar memory mein rakhna hai.
+   */
   Future<void> _captureFace() async {
     final camera = _cameraController;
     if (_isCameraCapturing ||
@@ -162,6 +194,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
+  /*
+   * Is function ka maqsad active camera ko safely band karna hai.
+   */
   Future<void> _releaseCamera() async {
     final camera = _cameraController;
     _cameraController = null;
@@ -173,6 +208,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     if (camera != null) await camera.dispose();
   }
 
+  /*
+   * Is function ka maqsad purani face image hata kar camera dobara kholna hai.
+   */
   Future<void> _retakeImage() async {
     setState(() {
       _imageBytes = null;
@@ -182,6 +220,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     await _openCamera();
   }
 
+  /*
+   * Is function ka maqsad selected face image ko registration form se hatana hai.
+   */
   void _removeImage() {
     setState(() {
       _imageBytes = null;
@@ -190,6 +231,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     });
   }
 
+  /*
+   * Is function ka maqsad face enroll karke local employee account save karna hai.
+   */
   Future<void> _register() async {
     if (_isSubmitting || _registrationSucceeded) return;
     if (!_formKey.currentState!.validate()) return;
@@ -201,6 +245,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
 
     final employeeId = _employeeIdController.text.trim();
+    final employeeName = _nameController.text.trim();
     final password = _passwordController.text;
     final auth = context.read<AuthProvider>();
 
@@ -213,7 +258,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     try {
       if (await auth.hasLocalAccount(employeeId)) {
         setState(() {
-          _statusMessage = 'A local account already exists for this Employee ID.';
+          _statusMessage =
+              'A local account already exists for this Employee ID.';
         });
         return;
       }
@@ -229,6 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       // Account persistence is deliberately after successful face enrollment.
       await auth.createLocalAccount(
         employeeId: employeeId,
+        name: employeeName,
         password: password,
       );
 
@@ -242,7 +289,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     } on DuplicateAccountException {
       if (mounted) {
         setState(() {
-          _statusMessage = 'A local account already exists for this Employee ID.';
+          _statusMessage =
+              'A local account already exists for this Employee ID.';
         });
       }
     } on ApiException catch (error) {
@@ -266,6 +314,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
+  /*
+   * Is function ka maqsad API error ko registration ke liye readable banana hai.
+   */
   String _apiErrorMessage(ApiException error) {
     final detail = error.message.toLowerCase();
     if (error.statusCode == 400 && detail.contains('already registered')) {
@@ -301,6 +352,9 @@ class _RegisterScreenState extends State<RegisterScreen>
   );
 
   @override
+  /*
+   * Is function ka maqsad registration ya success view render karna hai.
+   */
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -333,6 +387,19 @@ class _RegisterScreenState extends State<RegisterScreen>
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 24),
+                        TextFormField(
+                          controller: _nameController,
+                          textCapitalization: TextCapitalization.words,
+                          enabled: !_isSubmitting,
+                          decoration: _decoration(
+                            'Full Name',
+                            Icons.person_outline_rounded,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Full name is required.'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
                         TextFormField(
                           controller: _employeeIdController,
                           textCapitalization: TextCapitalization.characters,
@@ -399,7 +466,8 @@ class _RegisterScreenState extends State<RegisterScreen>
                           Text(
                             _statusMessage!,
                             style: TextStyle(
-                              color: _statusMessage!.contains('Registering') ||
+                              color:
+                                  _statusMessage!.contains('Registering') ||
                                       _statusMessage!.contains('Checking') ||
                                       _statusMessage!.contains('Capturing')
                                   ? AppColors.textSecondary
@@ -442,6 +510,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
+  /*
+   * Is function ka maqsad face photo capture aur preview controls dikhana hai.
+   */
   Widget _buildFaceImageSection() {
     final bytes = _imageBytes;
     final camera = _cameraController;
@@ -566,6 +637,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
+  /*
+   * Is function ka maqsad account register hone ke baad success message dikhana hai.
+   */
   Widget _buildSuccess() {
     return Column(
       children: [

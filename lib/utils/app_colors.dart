@@ -1,6 +1,8 @@
-
 import 'package:flutter/material.dart';
 
+/*
+ * Is class ka maqsad app mein istemal honay wale rang ek jagah rakhna hai.
+ */
 class AppColors {
   static const Color primary = Color(0xFFC62828);
   static const Color secondary = Color(0xFFE53935);

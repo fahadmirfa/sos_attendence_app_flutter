@@ -1,4 +1,10 @@
+/*
+ * Is class ka maqsad backend se aaye face frame result ko safe fields mein rakhna hai.
+ */
 class FaceFrameResult {
+  /*
+   * Is constructor ka maqsad har frame ka verification result banana hai.
+   */
   const FaceFrameResult({
     required this.frameNumber,
     required this.isLive,
@@ -19,6 +25,9 @@ class FaceFrameResult {
   final bool frameVerified;
   final String? error;
 
+  /*
+   * Is factory ka maqsad JSON response ko typed frame result mein badalna hai.
+   */
   factory FaceFrameResult.fromJson(Map<String, dynamic> json) {
     final liveness = _asMap(json['liveness']);
     final faceRecognition = _asMap(json['face_recognition']);
@@ -39,15 +48,27 @@ class FaceFrameResult {
     );
   }
 
+  /*
+   * Is helper ka maqsad invalid map ko khali map bana kar parsing ko safe rakhna hai.
+   */
   static Map<String, dynamic> _asMap(dynamic value) =>
       value is Map<String, dynamic> ? value : <String, dynamic>{};
 
+  /*
+   * Is helper ka maqsad numeric value ko nullable double mein normalize karna hai.
+   */
   static double? _asDouble(dynamic value) =>
       value is num ? value.toDouble() : null;
 
+  /*
+   * Is helper ka maqsad numeric value ko nullable integer mein normalize karna hai.
+   */
   static int? _asInt(dynamic value) => value is num ? value.toInt() : null;
 }
 
+/*
+ * Is function ka maqsad tamam zaroori frame checks pass hone par attendance allow karna hai.
+ */
 bool isAttendanceVerified({
   required bool backendVerified,
   required List<FaceFrameResult> frames,

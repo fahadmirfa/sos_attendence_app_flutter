@@ -9,7 +9,13 @@ import 'package:sos_attendence_app/services/api_service.dart';
 import 'package:sos_attendence_app/services/api_config.dart';
 import 'package:camera/camera.dart';
 
+/*
+ * Is function ka maqsad API configuration aur request behavior ke tests chalana hai.
+ */
 void main() {
+  /*
+   * Yeh test check karta hai ke development mein default server URL same rahe.
+   */
   test('development API configuration preserves the existing backend URL', () {
     expect(
       ApiConfig.resolveBaseUrl('development', ''),
@@ -17,6 +23,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test confirm karta hai ke production API URL HTTPS hona zaroori hai.
+   */
   test('production API configuration requires HTTPS', () {
     expect(
       () => ApiConfig.resolveBaseUrl('production', 'http://api.example.test'),
@@ -31,6 +40,9 @@ void main() {
   late Directory tempDirectory;
   late List<XFile> images;
 
+  /*
+   * Yeh setup har HTTP test ke liye isolated mock server tayar karta hai.
+   */
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp('face_api_test_');
     images = [];
@@ -41,10 +53,16 @@ void main() {
     }
   });
 
+  /*
+   * Yeh cleanup har test ke baad mock server band karta hai.
+   */
   tearDown(() async {
     await tempDirectory.delete(recursive: true);
   });
 
+  /*
+   * Yeh test existing endpoint par JPEG upload ka format verify karta hai.
+   */
   test('uploads one JPEG part to the existing attendance endpoint', () async {
     final client = MockClient((request) async {
       expect(request.url.path, '/api/v1/attendance/verify');
@@ -78,6 +96,9 @@ void main() {
     expect(result['verified'], isFalse);
   });
 
+  /*
+   * Yeh test verify karta hai ke configured token request header mein jata hai.
+   */
   test('attaches configured bearer token to attendance requests', () async {
     final client = MockClient((request) async {
       expect(request.headers['authorization'], 'Bearer test-token');
@@ -92,42 +113,54 @@ void main() {
     await service.verifyAttendance(employeeId: 'EMP005', image: images.first);
   });
 
-  test('enrolls face with confirmed endpoint query and multipart contract', () async {
-    final imageBytes = Uint8List.fromList([0xff, 0xd8, 0xff, 0xd9]);
-    final client = MockClient((request) async {
-      expect(request.method, 'POST');
-      expect(request.url.path, '/api/v1/employees/register');
-      expect(request.url.queryParameters, {'employee_id': 'EMP081'});
-      expect(
-        request.headers['content-type'],
-        startsWith('multipart/form-data'),
+  /*
+   * Yeh test face enrollment ka endpoint aur multipart fields verify karta hai.
+   */
+  test(
+    'enrolls face with confirmed endpoint query and multipart contract',
+    () async {
+      final imageBytes = Uint8List.fromList([0xff, 0xd8, 0xff, 0xd9]);
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/v1/employees/register');
+        expect(request.url.queryParameters, {'employee_id': 'EMP081'});
+        expect(
+          request.headers['content-type'],
+          startsWith('multipart/form-data'),
+        );
+        final body = latin1.decode(request.bodyBytes);
+        expect(RegExp(r'name="image"').allMatches(body), hasLength(1));
+        expect(body, contains('filename="selfie.jpg"'));
+        expect(body.toLowerCase(), contains('content-type: image/jpeg'));
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Employee registered successfully',
+            'employee_id': 'EMP081',
+          }),
+          200,
+        );
+      });
+      final service = ApiService(
+        client: client,
+        bearerToken: 'test-enrollment-token',
       );
-      final body = latin1.decode(request.bodyBytes);
-      expect(RegExp(r'name="image"').allMatches(body), hasLength(1));
-      expect(body, contains('filename="selfie.jpg"'));
-      expect(body.toLowerCase(), contains('content-type: image/jpeg'));
-      return http.Response(
-        jsonEncode({
-          'success': true,
-          'message': 'Employee registered successfully',
-          'employee_id': 'EMP081',
-        }),
-        200,
+      addTearDown(service.close);
+
+      final response = await service.registerEmployeeFace(
+        employeeId: 'EMP081',
+        imageBytes: imageBytes,
+        filename: 'selfie.jpg',
       );
-    });
-    final service = ApiService(client: client, bearerToken: 'test-enrollment-token');
-    addTearDown(service.close);
 
-    final response = await service.registerEmployeeFace(
-      employeeId: 'EMP081',
-      imageBytes: imageBytes,
-      filename: 'selfie.jpg',
-    );
+      expect(response['success'], isTrue);
+      expect(response['employee_id'], 'EMP081');
+    },
+  );
 
-    expect(response['success'], isTrue);
-    expect(response['employee_id'], 'EMP081');
-  });
-
+  /*
+   * Yeh test duplicate enrollment par backend error message check karta hai.
+   */
   test('surfaces backend duplicate face registration response', () async {
     final service = ApiService(
       client: MockClient(
@@ -148,11 +181,18 @@ void main() {
       throwsA(
         isA<ApiException>()
             .having((error) => error.statusCode, 'status', 400)
-            .having((error) => error.message, 'message', contains('already registered')),
+            .having(
+              (error) => error.message,
+              'message',
+              contains('already registered'),
+            ),
       ),
     );
   });
 
+  /*
+   * Yeh test unsupported image bytes ko reject karne ka behavior check karta hai.
+   */
   test('rejects a selected file whose bytes are not JPEG or PNG', () async {
     final service = ApiService(
       client: MockClient((_) async => fail('Request should not be sent')),
@@ -169,11 +209,17 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test default verification attempt limit ko verify karta hai.
+   */
   test('attempt limit defaults to five', () {
     expect(ApiConfig.validatedMaxVerificationAttempts, 5);
   });
 
   for (final statusCode in [400, 500]) {
+    /*
+     * Yeh test har listed HTTP status ko API error ke taur par verify karta hai.
+     */
     test('surfaces HTTP $statusCode errors distinctly', () async {
       final client = MockClient(
         (_) async => http.Response(
@@ -185,7 +231,10 @@ void main() {
       addTearDown(service.close);
 
       try {
-        await service.verifyAttendance(employeeId: 'EMP005', image: images.first);
+        await service.verifyAttendance(
+          employeeId: 'EMP005',
+          image: images.first,
+        );
         fail('Expected ApiException');
       } on ApiException catch (error) {
         expect(error.kind, ApiFailureKind.http);
@@ -195,6 +244,9 @@ void main() {
     });
   }
 
+  /*
+   * Yeh test invalid success response ko malformed response batata hai.
+   */
   test('reports a malformed successful response', () async {
     final service = ApiService(
       client: MockClient((_) async => http.Response('not-json', 200)),
@@ -213,6 +265,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test network connection fail hone par sahi error check karta hai.
+   */
   test('reports server connection failure', () async {
     final service = ApiService(
       client: MockClient((_) async => throw const SocketException('offline')),
@@ -231,6 +286,9 @@ void main() {
     );
   });
 
+  /*
+   * Yeh test request timeout ko sahi failure type mein map karta hai.
+   */
   test('reports request timeout', () async {
     final service = ApiService(
       requestTimeout: const Duration(milliseconds: 1),

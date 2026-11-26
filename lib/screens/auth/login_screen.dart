@@ -1,16 +1,25 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/navigation_provider.dart';
 import 'register_screen.dart';
 import '../../utils/app_colors.dart';
 import '../home/home_screen.dart';
 
+/*
+ * Is screen ka maqsad employee credentials le kar login karwana hai.
+ */
 class LoginScreen extends StatelessWidget {
+  /*
+   * Is constructor ka maqsad login screen widget banana hai.
+   */
   const LoginScreen({super.key});
 
   @override
+  /*
+   * Is function ka maqsad employee login form render karna hai.
+   */
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -80,9 +89,7 @@ class LoginScreen extends StatelessWidget {
                       onChanged: auth.setEmployeeCode,
                       decoration: InputDecoration(
                         hintText: 'Enter employee code',
-                        prefixIcon: const Icon(
-                          Icons.badge_outlined,
-                        ),
+                        prefixIcon: const Icon(Icons.badge_outlined),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -109,9 +116,7 @@ class LoginScreen extends StatelessWidget {
                       obscureText: !auth.isPasswordVisible,
                       decoration: InputDecoration(
                         hintText: 'Enter password',
-                        prefixIcon: const Icon(
-                          Icons.lock_outline,
-                        ),
+                        prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           onPressed: auth.togglePasswordVisibility,
                           icon: Icon(
@@ -162,27 +167,28 @@ class LoginScreen extends StatelessWidget {
                         onPressed: auth.isLoading
                             ? null
                             : () async {
-                          final success = await auth.login();
+                                final success = await auth.login();
 
-                          if (!context.mounted) return;
+                                if (!context.mounted) return;
 
-                          if (success) {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const HomeScreen(),
-                              ),
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Employee ID or password is incorrect.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                                if (success) {
+                                  context.read<NavigationProvider>().showHome();
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const HomeScreen(),
+                                    ),
+                                  );
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Employee ID or password is incorrect.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -192,15 +198,15 @@ class LoginScreen extends StatelessWidget {
                         ),
                         child: auth.isLoading
                             ? const CircularProgressIndicator(
-                          color: Colors.white,
-                        )
+                                color: Colors.white,
+                              )
                             : const Text(
-                          'LOGIN',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                                'LOGIN',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 10),

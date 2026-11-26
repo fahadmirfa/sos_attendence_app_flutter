@@ -1,4 +1,10 @@
+/*
+ * Is class ka maqsad verification attempts ka final result return karna hai.
+ */
 class SequentialVerificationOutcome<T> {
+  /*
+   * Is constructor ka maqsad attempts, status aur last response ko jama karna hai.
+   */
   const SequentialVerificationOutcome({
     required this.attemptsUsed,
     required this.verified,
@@ -12,8 +18,13 @@ class SequentialVerificationOutcome<T> {
   final T? lastResponse;
 }
 
-/// Runs one capture and one verification request at a time.
+/*
+ * Is class ka maqsad camera captures aur verification requests ko sequence mein chalana hai.
+ */
 class SequentialVerificationRunner {
+  /*
+   * Is function ka maqsad limit tak verify karna aur har image ko baad mein clean karna hai.
+   */
   Future<SequentialVerificationOutcome<T>> run<Image, T>({
     required int maxAttempts,
     required bool Function() isCancelled,
@@ -24,7 +35,11 @@ class SequentialVerificationRunner {
     void Function(int attempt)? onAttempt,
   }) async {
     if (maxAttempts < 1) {
-      throw ArgumentError.value(maxAttempts, 'maxAttempts', 'Must be positive.');
+      throw ArgumentError.value(
+        maxAttempts,
+        'maxAttempts',
+        'Must be positive.',
+      );
     }
 
     T? lastResponse;

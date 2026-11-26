@@ -1,14 +1,22 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../utils/app_colors.dart';
 
+/*
+ * Is screen ka maqsad employee profile aur logout action dikhana hai.
+ */
 class ProfileScreen extends StatelessWidget {
+  /*
+   * Is constructor ka maqsad profile screen widget banana hai.
+   */
   const ProfileScreen({super.key});
 
   @override
+  /*
+   * Is function ka maqsad signed-in employee profile render karna hai.
+   */
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
@@ -21,11 +29,7 @@ class ProfileScreen extends StatelessWidget {
           const CircleAvatar(
             radius: 45,
             backgroundColor: AppColors.primary,
-            child: Icon(
-              Icons.person_rounded,
-              size: 48,
-              color: Colors.white,
-            ),
+            child: Icon(Icons.person_rounded, size: 48, color: Colors.white),
           ),
 
           const SizedBox(height: 16),
@@ -58,10 +62,9 @@ class ProfileScreen extends StatelessWidget {
               onPressed: () {
                 auth.logout();
 
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/login',
-                      (route) => false,
-                );
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil('/login', (route) => false);
               },
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Logout'),

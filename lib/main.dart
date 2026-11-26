@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,8 +9,11 @@ import 'screens/auth/login_screen.dart';
 
 import 'utils/app_colors.dart';
 import 'services/api_service.dart';
-void main() {
 
+/*
+ * Is function ka maqsad Flutter setup ke baad attendance app start karna hai.
+ */
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   ApiService().testConnection();
@@ -19,19 +21,24 @@ void main() {
   runApp(const AttendanceApp());
 }
 
+/*
+ * Is class ka maqsad providers aur app ki root configuration tayar karna hai.
+ */
 class AttendanceApp extends StatelessWidget {
+  /*
+   * Is constructor ka maqsad root app widget banana hai.
+   */
   const AttendanceApp({super.key});
 
   @override
+  /*
+   * Is function ka maqsad providers ke andar main Material app render karna hai.
+   */
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => NavigationProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => NavigationProvider()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -44,9 +51,7 @@ class AttendanceApp extends StatelessWidget {
             seedColor: AppColors.primary,
             primary: AppColors.primary,
           ),
-          appBarTheme: const AppBarTheme(
-            centerTitle: false,
-          ),
+          appBarTheme: const AppBarTheme(centerTitle: false),
         ),
 
         initialRoute: '/',

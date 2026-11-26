@@ -1,10 +1,15 @@
-
 import 'package:flutter/material.dart';
 
 import '../../models/attendance_model.dart';
 import '../../utils/app_colors.dart';
 
+/*
+ * Is screen ka maqsad employee ke attendance records ki list dikhana hai.
+ */
 class HistoryScreen extends StatelessWidget {
+  /*
+   * Is constructor ka maqsad history screen widget banana hai.
+   */
   const HistoryScreen({super.key});
 
   static final List<AttendanceModel> attendanceList = [
@@ -39,6 +44,9 @@ class HistoryScreen extends StatelessWidget {
   ];
 
   @override
+  /*
+   * Is function ka maqsad tamam attendance records ko list mein render karna hai.
+   */
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -104,6 +112,9 @@ class HistoryScreen extends StatelessWidget {
     );
   }
 
+  /*
+   * Is function ka maqsad check-in ya check-out ki detail wali row banana hai.
+   */
   Widget _attendanceRow({
     required IconData icon,
     required Color color,
