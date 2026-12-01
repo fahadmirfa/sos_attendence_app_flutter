@@ -299,6 +299,98 @@ class ApiService {
         .toList(growable: false);
   }
 
+  Future<Map<String, dynamic>> applyOfficialVisit({
+    required String reason,
+    required String visitDetail,
+    required String checkInTime,
+    required String checkOutTime,
+    required String latitude,
+    required String longitude,
+    required String address,
+    required String filePath,
+  }) async {
+    final uri = Uri.tryParse(ApiConfig.officialVisitApplyApiUrl);
+    if (_bearerToken.trim().isEmpty || uri == null || uri.host.isEmpty) {
+      throw const ApiException(
+        'Official visit details or login authorization are missing.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['Authorization'] = 'Bearer ${_bearerToken.trim()}'
+      ..fields.addAll({
+        'reason': reason,
+        'visit_detail': visitDetail,
+        'checkin_time': checkInTime,
+        'checkout_time': checkOutTime,
+        'latitude': latitude,
+        'longitude': longitude,
+        'address': address,
+      });
+    if (filePath.trim().isNotEmpty) {
+      request.files.add(await http.MultipartFile.fromPath('file', filePath));
+    }
+    late final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(_requestTimeout);
+      response = await http.Response.fromStream(streamed).timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException('Official visit submission timed out.', kind: ApiFailureKind.timeout);
+    } on SocketException catch (error) {
+      throw ApiException('Could not connect to the official visit server: ${error.message}', kind: ApiFailureKind.connection);
+    } on http.ClientException catch (error) {
+      throw ApiException('Could not connect to the official visit server: ${error.message}', kind: ApiFailureKind.connection);
+    }
+    final data = _decodeJsonMap(response.body);
+    if (response.statusCode != 200 || data?['success'] != true) {
+      throw ApiException(_messageFromApiResponse(data) ?? 'Official visit submission failed (HTTP ${response.statusCode}).', kind: ApiFailureKind.http, statusCode: response.statusCode);
+    }
+    return data!;
+  }
+
+  Future<List<Map<String, dynamic>>> getOfficialVisitHistory() async {
+    final data = await _postOfficialVisitJson(
+      ApiConfig.officialVisitHistoryApiUrl,
+      const {},
+    );
+    final records = data['data'];
+    if (records is! List) {
+      throw const ApiException('Official visit history response is invalid.', kind: ApiFailureKind.invalidResponse);
+    }
+    return records.whereType<Map>().map((record) => Map<String, dynamic>.from(record)).toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> getOfficialVisitHistoryDetails(String visitId) {
+    if (visitId.trim().isEmpty) {
+      throw const ApiException('Visit ID is required.', kind: ApiFailureKind.invalidResponse);
+    }
+    return _postOfficialVisitJson(ApiConfig.officialVisitHistoryDetailsApiUrl, {'visit_id': visitId});
+  }
+
+  Future<Map<String, dynamic>> _postOfficialVisitJson(String url, Map<String, String> payload) async {
+    final uri = Uri.tryParse(url);
+    if (_bearerToken.trim().isEmpty || uri == null || uri.host.isEmpty) {
+      throw const ApiException('Login authorization or official visit API URL is invalid.', kind: ApiFailureKind.invalidResponse);
+    }
+    late final http.Response response;
+    try {
+      response = await _client.post(uri, headers: {'Authorization': 'Bearer ${_bearerToken.trim()}', 'Content-Type': 'application/json'}, body: jsonEncode(payload)).timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException('Official visit history request timed out.', kind: ApiFailureKind.timeout);
+    } on SocketException catch (error) {
+      throw ApiException('Could not connect to the official visit server: ${error.message}', kind: ApiFailureKind.connection);
+    } on http.ClientException catch (error) {
+      throw ApiException('Could not connect to the official visit server: ${error.message}', kind: ApiFailureKind.connection);
+    }
+    final data = _decodeJsonMap(response.body);
+    if (response.statusCode != 200 || data?['success'] != true) {
+      throw ApiException(_messageFromApiResponse(data) ?? 'Official visit history failed (HTTP ${response.statusCode}).', kind: ApiFailureKind.http, statusCode: response.statusCode);
+    }
+    return data!;
+  }
+
   Future<Map<String, dynamic>> checkAttendance({
     required Map<String, String> payload,
     required String bearerToken,

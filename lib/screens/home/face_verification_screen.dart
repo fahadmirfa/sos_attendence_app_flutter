@@ -102,7 +102,8 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   }
 
   /*
-   * Is function ka maqsad front camera start karke frame stream tayar karna hai.
+   * Is function ka maqsad front camera ko prefer karke zaroorat par back camera
+   * se frame stream tayar karna hai.
    */
   Future<void> _initializeCamera() async {
     try {
@@ -112,33 +113,57 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
         throw Exception('No camera found on this device.');
       }
 
-      final frontCamera = cameras.firstWhere(
-        (camera) => camera.lensDirection == CameraLensDirection.front,
-      );
+      final frontCameras = cameras
+          .where((camera) => camera.lensDirection == CameraLensDirection.front)
+          .toList();
+      final backCameras = cameras
+          .where((camera) => camera.lensDirection == CameraLensDirection.back)
+          .toList();
+      final preferredCameras = [...frontCameras, ...backCameras];
 
-      final controller = CameraController(
-        frontCamera,
-        ResolutionPreset.medium,
-        enableAudio: false,
-        imageFormatGroup: Platform.isAndroid
-            ? ImageFormatGroup.nv21
-            : ImageFormatGroup.bgra8888,
-      );
-
-      _cameraController = controller;
-
-      await controller.initialize();
-
-      if (!mounted) {
-        await controller.dispose();
-        return;
+      if (preferredCameras.isEmpty) {
+        throw Exception('No front or back camera found on this device.');
       }
 
-      setState(() {
-        _isCameraInitialized = true;
-      });
+      Object? lastCameraError;
 
-      await controller.startImageStream(_processCameraImage);
+      for (final camera in preferredCameras) {
+        final controller = CameraController(
+          camera,
+          ResolutionPreset.medium,
+          enableAudio: false,
+          imageFormatGroup: Platform.isAndroid
+              ? ImageFormatGroup.nv21
+              : ImageFormatGroup.bgra8888,
+        );
+
+        _cameraController = controller;
+
+        try {
+          await controller.initialize();
+
+          if (!mounted) {
+            await controller.dispose();
+            return;
+          }
+
+          setState(() {
+            _isCameraInitialized = true;
+            _errorMessage = null;
+          });
+
+          await controller.startImageStream(_processCameraImage);
+          return;
+        } catch (error) {
+          lastCameraError = error;
+          if (identical(_cameraController, controller)) {
+            _cameraController = null;
+          }
+          await controller.dispose();
+        }
+      }
+
+      throw Exception('Unable to start a front or back camera: $lastCameraError');
     } catch (error) {
       if (!mounted) return;
 

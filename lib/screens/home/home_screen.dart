@@ -7,6 +7,7 @@ import 'package:sos_attendence_app/screens/home/qr_scanner_screen.dart';
 import '../../models/attendance_submission_result.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/navigation_provider.dart';
+import '../../screens/history/official_visit_history_screen.dart';
 import '../../services/api_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/attendance_card.dart';
@@ -29,6 +30,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  final _historyScreenKey = GlobalKey<HistoryScreenState>();
+  int _lastHistoryRefreshGeneration = -1;
+  late final List<Widget> _homePages = [
+    const _DashboardContent(),
+    HistoryScreen(key: _historyScreenKey),
+    const ProfileScreen(),
+  ];
+
   final ApiService _apiService = ApiService();
   bool _faceEnrollmentInProgress = false;
   bool _failureDialogVisible = false;
@@ -247,13 +256,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Consumer<NavigationProvider>(
       builder: (context, navigation, child) {
+        if (navigation.selectedIndex == 1 &&
+            _historyScreenKey.currentState != null &&
+            _lastHistoryRefreshGeneration != navigation.selectionGeneration) {
+          _lastHistoryRefreshGeneration = navigation.selectionGeneration;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _historyScreenKey.currentState?.loadHistory();
+          });
+        }
         final titles = ['Dashboard', 'Attendance History', 'My Profile'];
-
-        final pages = [
-          const _DashboardContent(),
-          const HistoryScreen(),
-          const ProfileScreen(),
-        ];
 
         return Scaffold(
           backgroundColor: const Color(0xFFF5F6F8),
@@ -326,7 +337,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
 
-          body: IndexedStack(index: navigation.selectedIndex, children: pages),
+          body: IndexedStack(
+            index: navigation.selectedIndex,
+            children: _homePages,
+          ),
 
           bottomNavigationBar: const CustomBottomNavigation(),
         );
@@ -673,7 +687,7 @@ class _DashboardContentState extends State<_DashboardContent> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => OfficialVisitScreen()),
+                    MaterialPageRoute(builder: (_) => const OfficialVisitScreen()),
                   );
                 },
               ),
@@ -682,7 +696,12 @@ class _DashboardContentState extends State<_DashboardContent> {
                 icon: Icons.history_rounded,
                 color: Colors.blue,
                 onTap: () {
-                  context.read<NavigationProvider>().changeIndex(1);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const OfficialVisitHistoryScreen(),
+                    ),
+                  );
                 },
               ),
             ],
@@ -704,7 +723,7 @@ class _AttendanceResultDialog extends StatefulWidget {
 }
 
 class _AttendanceResultDialogState extends State<_AttendanceResultDialog> {
-  static const _displayDuration = Duration(seconds: 3);
+  static const _displayDuration = Duration(seconds: 1);
   Timer? _dismissTimer;
 
   @override

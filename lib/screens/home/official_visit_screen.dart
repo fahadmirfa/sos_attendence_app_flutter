@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:provider/provider.dart';
 
 import '../../utils/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/official_visit_provider.dart';
+import '../../services/api_service.dart';
 
 /*
  * Is screen ka maqsad official visit attendance details enter karwana hai.
@@ -116,6 +122,76 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _showSubmitResult({required bool isSuccess, required String message}) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          duration: const Duration(seconds: 3),
+          content: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            decoration: BoxDecoration(
+              color: isSuccess ? const Color(0xFF236B4D) : const Color(0xFF9E3030),
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .14),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isSuccess ? Icons.check_circle_rounded : Icons.error_rounded,
+                  color: Colors.white,
+                  size: 21,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+  }
+
+  void _showSubmitResultOnPreviousScreen(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    Navigator.pop(context, true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF236B4D),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
   /*
    * Is function ka maqsad visit form validate karke submission complete karna hai.
    */
@@ -138,20 +214,92 @@ class _OfficialVisitScreenState extends State<OfficialVisitScreen> {
     setState(() {
       _isSubmitting = true;
     });
-
-    // Temporary dummy submission.
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (!mounted) return;
-
-    setState(() {
-      _isSubmitting = false;
-    });
-
-    _showMessage('Official visit details submitted successfully.');
-
-    Navigator.pop(context);
+    final authToken = context.read<AuthProvider>().authToken;
+    final provider = OfficialVisitProvider(authToken: authToken);
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const ApiException(
+          'Location permission is required to submit an official visit.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+      final position = await Geolocator.getCurrentPosition();
+      final address = await _resolveAddress(position.latitude, position.longitude);
+      final selectedReason = _selectedReason == 'Other'
+          ? _otherReasonController.text.trim()
+          : _selectedReason!;
+      final response = await provider.submit(
+        reason: selectedReason,
+        visitDetail: _detailController.text.trim(),
+        checkInTime: _apiTime(_checkInTime!),
+        checkOutTime: _apiTime(_checkOutTime!),
+        latitude: position.latitude.toStringAsFixed(6),
+        longitude: position.longitude.toStringAsFixed(6),
+        address: address,
+        filePath: _selectedFile?.path ?? '',
+      );
+      if (!mounted) return;
+      final apiMessage = response['message']?.toString().trim();
+      _showSubmitResultOnPreviousScreen(
+        apiMessage?.isNotEmpty == true
+            ? apiMessage!
+            : 'Your official visit application was submitted successfully.',
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showSubmitResult(isSuccess: false, message: error.message);
+      }
+    } catch (error) {
+      if (mounted) {
+        final details = error.toString();
+        final message = details.contains('CERTIFICATE_VERIFY_FAILED') ||
+                details.contains('HandshakeException')
+            ? 'Secure connection to the attendance server failed. The server SSL certificate chain must be fixed.'
+            : 'Could not submit official visit: $error';
+        _showSubmitResult(isSuccess: false, message: message);
+      }
+    } finally {
+      provider.dispose();
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
+
+  String _apiTime(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:00';
+
+  Future<String> _resolveAddress(double latitude, double longitude) async {
+    try {
+      final placemarks = await placemarkFromCoordinates(latitude, longitude);
+      if (placemarks.isEmpty) return _coordinateAddress(latitude, longitude);
+      final place = placemarks.first;
+      final parts = <String?>[
+        place.name,
+        place.street,
+        place.subLocality,
+        place.locality,
+        place.subAdministrativeArea,
+        place.administrativeArea,
+        place.postalCode,
+        place.country,
+      ]
+          .map((part) => part?.trim())
+          .whereType<String>()
+          .where((part) => part.isNotEmpty)
+          .toSet()
+          .toList();
+      return parts.isEmpty ? _coordinateAddress(latitude, longitude) : parts.join(', ');
+    } catch (_) {
+      return _coordinateAddress(latitude, longitude);
+    }
+  }
+
+  String _coordinateAddress(double latitude, double longitude) =>
+      '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
 
   @override
   /*

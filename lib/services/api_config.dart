@@ -66,6 +66,22 @@ class ApiConfig {
         'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/attendance_history.php',
   );
 
+  static const String officialVisitApplyApiUrl = String.fromEnvironment(
+    'OFFICIAL_VISIT_APPLY_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/official_visit/apply_official_visit.php',
+  );
+  static const String officialVisitHistoryApiUrl = String.fromEnvironment(
+    'OFFICIAL_VISIT_HISTORY_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/official_visit/official_visit_history.php',
+  );
+  static const String officialVisitHistoryDetailsApiUrl = String.fromEnvironment(
+    'OFFICIAL_VISIT_HISTORY_DETAILS_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/official_visit/official_visit_history_details.php',
+  );
+
   @visibleForTesting
   static String resolveLoginApiUrl(String environment, String configuredUrl) {
     final uri = Uri.tryParse(configuredUrl.trim());

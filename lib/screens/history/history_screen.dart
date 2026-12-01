@@ -15,24 +15,18 @@ class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
   @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
+  State<HistoryScreen> createState() => HistoryScreenState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> {
+class HistoryScreenState extends State<HistoryScreen> {
   List<AttendanceModel> _attendanceList = const [];
   int _selectedDays = 7;
-  String _sorting = 'asc';
+  String _sorting = 'desc';
   bool _isLoading = true;
   String? _errorMessage;
   int _requestGeneration = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_loadHistory());
-    });
-  }
+  Future<void> loadHistory() => _loadHistory();
 
   Future<void> _loadHistory() async {
     final requestGeneration = ++_requestGeneration;
@@ -50,20 +44,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
         sorting: _sorting,
         bearerToken: authToken,
       );
-      if (!mounted || requestGeneration != _requestGeneration) return;
-      setState(() {
-        _attendanceList = records.map(AttendanceModel.fromJson).toList();
-      });
+      if (mounted && requestGeneration == _requestGeneration) {
+        setState(() {
+          _attendanceList = records.map(AttendanceModel.fromJson).toList();
+        });
+      }
     } on ApiException catch (error) {
-      if (!mounted || requestGeneration != _requestGeneration) return;
-      setState(() => _errorMessage = error.message);
+      if (mounted && requestGeneration == _requestGeneration) {
+        setState(() => _errorMessage = error.message);
+      }
     } catch (_) {
-      if (!mounted || requestGeneration != _requestGeneration) return;
-      setState(() => _errorMessage = 'Could not load attendance history.');
+      if (mounted && requestGeneration == _requestGeneration) {
+        setState(() => _errorMessage = 'Could not load attendance history.');
+      }
     } finally {
       apiService.close();
-      if (mounted && requestGeneration == _requestGeneration) {
-        setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          if (requestGeneration == _requestGeneration) {
+            _isLoading = false;
+          }
+        });
       }
     }
   }

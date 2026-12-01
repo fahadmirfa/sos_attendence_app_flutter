@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
  */
 class NavigationProvider extends ChangeNotifier {
   int _selectedIndex = 0;
+  int _selectionGeneration = 0;
 
   /*
    * Is getter ka maqsad selected bottom navigation tab ka index dena hai.
    */
   int get selectedIndex => _selectedIndex;
+  int get selectionGeneration => _selectionGeneration;
 
   /*
    * Is function ka maqsad valid tab index select karke UI update karna hai.
@@ -17,7 +19,15 @@ class NavigationProvider extends ChangeNotifier {
   void changeIndex(int index) {
     if (index < 0 || index > 2) return;
 
+    if (_selectedIndex == index) {
+      if (index == 1) {
+        _selectionGeneration++;
+        notifyListeners();
+      }
+      return;
+    }
     _selectedIndex = index;
+    if (index == 1) _selectionGeneration++;
     notifyListeners();
   }
 
