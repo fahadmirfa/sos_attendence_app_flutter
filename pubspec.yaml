@@ -11,20 +11,32 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
-  file_picker: ^10.3.10
   shared_preferences: ^2.5.4
   crypto: ^3.0.7
+  file_picker: ^10.3.10
   mobile_scanner: ^7.0.1
   camera: ^0.12.0+2
   http: ^1.6.0
   http_parser: ^4.1.2
   google_mlkit_face_detection: ^0.14.0
   google_mlkit_commons: ^0.12.0
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true  # ✅ ADD THIS (IMPORTANT)
+  image_path: "assets/logo.png"  # ✅ MAIN ICON
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/logo.png"
+  remove_alpha_ios: true  # ✅ VERY IMPORTANT for iOS
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo.png

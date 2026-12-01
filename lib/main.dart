@@ -42,7 +42,7 @@ class AttendanceApp extends StatelessWidget {
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Employee Attendance',
+        title: 'SOS Attendence',
 
         theme: ThemeData(
           useMaterial3: true,

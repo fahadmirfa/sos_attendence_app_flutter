@@ -11,7 +11,8 @@ class ApiConfig {
     defaultValue: 'development',
   );
 
-  static const String _developmentBaseUrl = 'http://119.159.165.2:8000';
+  static const String _developmentBaseUrl =
+      'http://sosbusinessanalysis.com:8000';
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
@@ -24,6 +25,60 @@ class ApiConfig {
     defaultValue: 5,
   );
   static const int maxEnrollmentImageBytes = 5 * 1024 * 1024;
+
+  // Use the current test endpoint; production builds must supply HTTPS.
+  static const String _configuredLoginApiUrl = String.fromEnvironment(
+    'LOGIN_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/login.php',
+  );
+
+  static String get loginApiUrl =>
+      resolveLoginApiUrl(environment, _configuredLoginApiUrl);
+
+  // Testing request token from the current PHP API contract; override at build time.
+  static const String loginRequestToken = String.fromEnvironment(
+    'LOGIN_REQUEST_TOKEN',
+    defaultValue: 'abc123',
+  );
+
+  static const String companyOfficesApiUrl = String.fromEnvironment(
+    'COMPANY_OFFICES_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/company_offices.php',
+  );
+
+  static const String markAttendanceApiUrl = String.fromEnvironment(
+    'MARK_ATTENDANCE_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/mark_attendance.php',
+  );
+
+  static const String checkAttendanceApiUrl = String.fromEnvironment(
+    'CHECK_ATTENDANCE_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/check_attendance.php',
+  );
+
+  static const String attendanceHistoryApiUrl = String.fromEnvironment(
+    'ATTENDANCE_HISTORY_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/attendance_history.php',
+  );
+
+  @visibleForTesting
+  static String resolveLoginApiUrl(String environment, String configuredUrl) {
+    final uri = Uri.tryParse(configuredUrl.trim());
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      throw StateError('LOGIN_API_URL must be a valid HTTP or HTTPS URL.');
+    }
+    if (environment == 'production' && uri.scheme != 'https') {
+      throw StateError('Production LOGIN_API_URL must use HTTPS.');
+    }
+    return configuredUrl.trim();
+  }
 
   /*
    * Is getter ka maqsad ghalat retry limit ko request se pehle rokna hai.

@@ -5,6 +5,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
+import '../../models/attendance_submission_result.dart';
 import '../../models/face_frame_result.dart';
 import '../../services/api_config.dart';
 import '../../services/api_service.dart';
@@ -17,6 +18,11 @@ class FaceVerificationScreen extends StatefulWidget {
   final String employeeId;
   final String attendanceType;
   final String qrValue;
+  final String branchId;
+  final String authToken;
+  final double currentLatitude;
+  final double currentLongitude;
+  final DateTime locationCapturedAt;
 
   /*
    * Is constructor ka maqsad employee aur QR attendance details receive karna hai.
@@ -26,6 +32,11 @@ class FaceVerificationScreen extends StatefulWidget {
     required this.employeeId,
     required this.attendanceType,
     required this.qrValue,
+    required this.branchId,
+    required this.authToken,
+    required this.currentLatitude,
+    required this.currentLongitude,
+    required this.locationCapturedAt,
   });
 
   @override
@@ -52,6 +63,7 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
   bool _isCapturing = false;
   bool _requestInFlight = false;
   bool _verificationComplete = false;
+  bool _attendanceSubmissionStarted = false;
   DateTime? _retryAfter;
 
   String? _errorMessage;
@@ -401,6 +413,10 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
       if (!mounted || outcome.cancelled) return;
 
       verified = outcome.verified;
+      if (verified) {
+        await _submitAttendance();
+        return;
+      }
       attemptsExhausted = !verified && outcome.attemptsUsed >= maxAttempts;
       if (attemptsExhausted) {
         setState(() {
@@ -443,6 +459,77 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
         });
       }
     }
+  }
+
+  Future<void> _submitAttendance() async {
+    if (_attendanceSubmissionStarted) return;
+    _attendanceSubmissionStarted = true;
+
+    var title = 'Attendance failed';
+    var message = 'Attendance could not be recorded. Please try again.';
+    var isSuccess = false;
+
+    try {
+      final locationAge = DateTime.now().difference(
+        widget.locationCapturedAt,
+      );
+      if (locationAge.isNegative ||
+          locationAge > const Duration(minutes: 2)) {
+        throw const ApiException(
+          'The location check expired before attendance was recorded. Please scan the office QR code again.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+
+      final attendanceType = widget.attendanceType.toLowerCase().replaceAll(
+        RegExp(r'[^a-z]'),
+        '',
+      );
+      if (attendanceType != 'checkin' && attendanceType != 'checkout') {
+        throw const ApiException(
+          'The attendance type is invalid.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+
+      final now = DateTime.now();
+      String twoDigits(int value) => value.toString().padLeft(2, '0');
+      final date =
+          '${now.year.toString().padLeft(4, '0')}-${twoDigits(now.month)}-${twoDigits(now.day)}';
+      final time =
+          '${twoDigits(now.hour)}:${twoDigits(now.minute)}:${twoDigits(now.second)}';
+      final prefix = attendanceType;
+      final response = await _apiService.markAttendance(
+        bearerToken: widget.authToken,
+        payload: {
+          'attendance_type': attendanceType,
+          'branch_id': widget.branchId,
+          '${prefix}_date': date,
+          '${prefix}_time': time,
+          '${prefix}_latitude': widget.currentLatitude.toStringAsFixed(6),
+          '${prefix}_longitude': widget.currentLongitude.toStringAsFixed(6),
+        },
+      );
+
+      isSuccess = true;
+      title = 'Attendance marked';
+      message = response['message']?.toString().trim().isNotEmpty == true
+          ? response['message'].toString()
+          : '${widget.attendanceType} marked successfully.';
+    } on ApiException catch (error) {
+      message = error.message;
+    } catch (_) {
+      message = 'Attendance could not be recorded. Please try again.';
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pop(
+      AttendanceSubmissionResult(
+        isSuccess: isSuccess,
+        title: title,
+        message: message,
+      ),
+    );
   }
 
   /*

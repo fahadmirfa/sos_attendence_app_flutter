@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/navigation_provider.dart';
-import 'register_screen.dart';
 import '../../utils/app_colors.dart';
 import '../home/home_screen.dart';
 
@@ -22,7 +21,7 @@ class LoginScreen extends StatelessWidget {
    */
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF7F8FA),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -34,16 +33,26 @@ class LoginScreen extends StatelessWidget {
                   children: [
                     Center(
                       child: Container(
-                        height: 85,
-                        width: 85,
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: const Icon(
-                          Icons.business_rounded,
                           color: Colors.white,
-                          size: 45,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: .12),
+                              blurRadius: 28,
+                              offset: const Offset(0, 12),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.asset(
+                            'assets/logo.png',
+                            height: 82,
+                            width: 82,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),
@@ -52,7 +61,7 @@ class LoginScreen extends StatelessWidget {
 
                     const Center(
                       child: Text(
-                        'Welcome Back!',
+                        'Welcome Back',
                         style: TextStyle(
                           fontSize: 27,
                           fontWeight: FontWeight.bold,
@@ -65,7 +74,7 @@ class LoginScreen extends StatelessWidget {
 
                     const Center(
                       child: Text(
-                        'Login to your employee account',
+                        'Sign in to your SOS Attendence account',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,
@@ -73,10 +82,28 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 35),
+                    const SizedBox(height: 30),
+
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0A18212A),
+                            blurRadius: 24,
+                            offset: Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
 
                     const Text(
-                      'Employee Code',
+                      'ERP Number',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
@@ -88,7 +115,7 @@ class LoginScreen extends StatelessWidget {
                     TextField(
                       onChanged: auth.setEmployeeCode,
                       decoration: InputDecoration(
-                        hintText: 'Enter employee code',
+                        hintText: 'Enter ERP number',
                         prefixIcon: const Icon(Icons.badge_outlined),
                         filled: true,
                         fillColor: Colors.white,
@@ -181,10 +208,8 @@ class LoginScreen extends StatelessWidget {
                                   );
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Employee ID or password is incorrect.',
-                                      ),
+                                    SnackBar(
+                                      content: Text(auth.loginError),
                                     ),
                                   );
                                 }
@@ -209,18 +234,7 @@ class LoginScreen extends StatelessWidget {
                               ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: TextButton(
-                        onPressed: auth.isLoading
-                            ? null
-                            : () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const RegisterScreen(),
-                                ),
-                              ),
-                        child: const Text('New employee? Create an account'),
+                        ],
                       ),
                     ),
                   ],

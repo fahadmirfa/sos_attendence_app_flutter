@@ -19,7 +19,7 @@ void main() {
   test('development API configuration preserves the existing backend URL', () {
     expect(
       ApiConfig.resolveBaseUrl('development', ''),
-      'http://119.159.165.2:8000',
+      'http://sosbusinessanalysis.com:8000',
     );
   });
 

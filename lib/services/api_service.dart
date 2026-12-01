@@ -73,6 +73,523 @@ class ApiService {
     }
   }
 
+  // PHP login returns a plain JSON map; no response model class is needed.
+  Future<Map<String, dynamic>> loginEmployee({
+    required String erpNumber,
+    required String password,
+  }) async {
+    final requestBody = <String, String>{
+      'erp_number': erpNumber.trim(),
+      'password': password,
+      'token': ApiConfig.loginRequestToken,
+    };
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            Uri.parse(ApiConfig.loginApiUrl),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(requestBody),
+          )
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Login request timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not connect to the login server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not connect to the login server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+
+    final responseData = _decodeJsonMap(response.body);
+    if (response.statusCode != 200 || responseData == null) {
+      throw ApiException(
+        responseData?['message']?.toString() ??
+            'Login server returned HTTP ${response.statusCode}.',
+        kind: responseData == null
+            ? ApiFailureKind.invalidResponse
+            : ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    if (responseData['success'] != true) {
+      throw ApiException(
+        responseData['message']?.toString() ?? 'Login failed.',
+        kind: ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+
+    return responseData;
+  }
+
+  Future<Map<String, dynamic>> getCompanyOffice({
+    required String qrId,
+    required String bearerToken,
+  }) async {
+    final normalizedQrId = qrId.trim();
+    final token = bearerToken.trim();
+    final uri = Uri.tryParse(ApiConfig.companyOfficesApiUrl);
+    if (normalizedQrId.isEmpty || token.isEmpty) {
+      throw const ApiException(
+        'The QR code or login authorization is missing.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      throw const ApiException(
+        'The office lookup URL is invalid.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'qr_id': normalizedQrId}),
+          )
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Office lookup timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not connect to the office server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not connect to the office server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+
+    final responseData = _decodeJsonMap(response.body);
+    if (response.statusCode != 200 || responseData == null) {
+      throw ApiException(
+        responseData?['message']?.toString() ??
+            'Office server returned HTTP ${response.statusCode}.',
+        kind: responseData == null
+            ? ApiFailureKind.invalidResponse
+            : ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+
+    final office = responseData['data'];
+    if (responseData['success'] != true || office is! Map<String, dynamic>) {
+      throw ApiException(
+        responseData['message']?.toString() ??
+            'No office was found for this QR code.',
+        kind: ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    return responseData;
+  }
+
+  Future<List<Map<String, dynamic>>> getAttendanceHistory({
+    required int limit,
+    required int days,
+    required String sorting,
+    required String bearerToken,
+  }) async {
+    final token = bearerToken.trim();
+    final normalizedSorting = sorting.trim().toLowerCase();
+    final uri = Uri.tryParse(ApiConfig.attendanceHistoryApiUrl);
+    if (token.isEmpty ||
+        limit < 1 ||
+        days < 1 ||
+        !{'asc', 'desc'}.contains(normalizedSorting)) {
+      throw const ApiException(
+        'Attendance history filters or login authorization are invalid.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      throw const ApiException(
+        'The attendance history API URL is invalid.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'limit': limit.toString(),
+              'sorting': normalizedSorting,
+            }),
+          )
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Attendance history request timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+
+    final responseData = _decodeJsonMap(response.body);
+    final apiErrorMessage =
+        _messageFromApiResponse(responseData) ??
+        _plainApiErrorMessage(response.body);
+    if (response.statusCode != 200 || responseData == null) {
+      throw ApiException(
+        apiErrorMessage ??
+            'Attendance history server returned HTTP ${response.statusCode}.',
+        kind: responseData == null
+            ? ApiFailureKind.invalidResponse
+            : ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+
+    final rawRecords = responseData['data'];
+    if (responseData['success'] != true || rawRecords is! List) {
+      throw ApiException(
+        apiErrorMessage ?? 'Could not load attendance history.',
+        kind: ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+
+    return rawRecords
+        .whereType<Map>()
+        .map((record) => Map<String, dynamic>.from(record))
+        .toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> checkAttendance({
+    required Map<String, String> payload,
+    required String bearerToken,
+  }) async {
+    final token = bearerToken.trim();
+    final attendanceType = payload['attendance_type'];
+    final prefix = attendanceType;
+    final uri = Uri.tryParse(ApiConfig.checkAttendanceApiUrl);
+    if (token.isEmpty ||
+        !{'checkin', 'checkout'}.contains(attendanceType) ||
+        payload['${prefix}_date']?.trim().isNotEmpty != true ||
+        payload['${prefix}_time']?.trim().isNotEmpty != true) {
+      throw const ApiException(
+        'Attendance check details or login authorization are missing.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      throw const ApiException(
+        'The attendance check API URL is invalid.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Attendance check timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+
+    final responseData = _decodeJsonMap(response.body);
+    final apiErrorMessage =
+        _messageFromApiResponse(responseData) ??
+        _plainApiErrorMessage(response.body);
+    if (response.statusCode != 200 || responseData == null) {
+      throw ApiException(
+        apiErrorMessage ??
+            'Attendance server returned HTTP ${response.statusCode}.',
+        kind: responseData == null
+            ? ApiFailureKind.invalidResponse
+            : ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    if (responseData['success'] != true) {
+      throw ApiException(
+        apiErrorMessage ?? 'Attendance is not allowed at this time.',
+        kind: ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    return responseData;
+  }
+
+  Future<Map<String, dynamic>> markAttendance({
+    required Map<String, String> payload,
+    required String bearerToken,
+  }) async {
+    final token = bearerToken.trim();
+    final uri = Uri.tryParse(ApiConfig.markAttendanceApiUrl);
+    if (token.isEmpty ||
+        payload['branch_id']?.trim().isNotEmpty != true ||
+        !{'checkin', 'checkout'}.contains(payload['attendance_type'])) {
+      throw const ApiException(
+        'Attendance details or login authorization are missing.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme)) {
+      throw const ApiException(
+        'The attendance API URL is invalid.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Attendance request timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not connect to the attendance server: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+
+    final responseData = _decodeJsonMap(response.body);
+    final apiErrorMessage =
+        _messageFromApiResponse(responseData) ??
+        _plainApiErrorMessage(response.body);
+    if (response.statusCode != 200 || responseData == null) {
+      throw ApiException(
+        apiErrorMessage ??
+            'Attendance server returned HTTP ${response.statusCode}.',
+        kind: responseData == null
+            ? ApiFailureKind.invalidResponse
+            : ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    if (responseData['success'] != true) {
+      throw ApiException(
+        apiErrorMessage ??
+            'Attendance could not be recorded.',
+        kind: ApiFailureKind.http,
+        statusCode: response.statusCode,
+      );
+    }
+    return responseData;
+  }
+
+  // Download the API-provided profile photo for the existing Python enrollment route.
+  Future<Uint8List> downloadProfileImage(String imageUrl) async {
+    final uri = Uri.tryParse(imageUrl.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw const ApiException(
+        'The employee profile image URL is invalid or insecure.',
+        kind: ApiFailureKind.invalidResponse,
+      );
+    }
+
+    final request = http.Request('GET', uri);
+    try {
+      final streamedResponse = await _client
+          .send(request)
+          .timeout(_requestTimeout);
+      if (streamedResponse.statusCode != 200) {
+        throw ApiException(
+          'Profile image server returned HTTP ${streamedResponse.statusCode}.',
+          kind: ApiFailureKind.http,
+          statusCode: streamedResponse.statusCode,
+        );
+      }
+
+      final contentType = (streamedResponse.headers['content-type'] ?? '')
+          .split(';')
+          .first
+          .trim()
+          .toLowerCase();
+      if (contentType != 'image/jpeg' && contentType != 'image/png') {
+        throw const ApiException(
+          'Employee profile image must be JPEG or PNG.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+      final contentLength = streamedResponse.contentLength;
+      if (contentLength != null &&
+          contentLength > ApiConfig.maxEnrollmentImageBytes) {
+        throw const ApiException(
+          'Employee profile image exceeds the 5 MB limit.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+
+      final bytes = BytesBuilder(copy: false);
+      var totalBytes = 0;
+      await for (final chunk in streamedResponse.stream.timeout(
+        _requestTimeout,
+      )) {
+        totalBytes += chunk.length;
+        if (totalBytes > ApiConfig.maxEnrollmentImageBytes) {
+          throw const ApiException(
+            'Employee profile image exceeds the 5 MB limit.',
+            kind: ApiFailureKind.invalidResponse,
+          );
+        }
+        bytes.add(chunk);
+      }
+      if (totalBytes == 0) {
+        throw const ApiException(
+          'Employee profile image is empty.',
+          kind: ApiFailureKind.invalidResponse,
+        );
+      }
+      return bytes.takeBytes();
+    } on TimeoutException {
+      _resetOwnedClientAfterTimeout();
+      throw const ApiException(
+        'Profile image download timed out. Please try again.',
+        kind: ApiFailureKind.timeout,
+      );
+    } on SocketException catch (error) {
+      throw ApiException(
+        'Could not download the employee profile image: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        'Could not download the employee profile image: ${error.message}',
+        kind: ApiFailureKind.connection,
+      );
+    }
+  }
+
+  void _resetOwnedClientAfterTimeout() {
+    _client.close();
+    if (_ownsClient) _client = http.Client();
+  }
+
+  Map<String, dynamic>? _decodeJsonMap(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  String? _messageFromApiResponse(Map<String, dynamic>? responseData) {
+    if (responseData == null) return null;
+
+    String? extractText(Object? value) {
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+      if (value is List) {
+        final messages = value.map(extractText).whereType<String>().toList();
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+      if (value is Map) {
+        final messages = value.values
+            .map(extractText)
+            .whereType<String>()
+            .toList();
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+      return null;
+    }
+
+    for (final key in ['message', 'error', 'detail', 'errors']) {
+      final message = extractText(responseData[key]);
+      if (message != null) return message;
+    }
+    return null;
+  }
+
+  String? _plainApiErrorMessage(String body) {
+    final message = body.trim();
+    if (message.isEmpty ||
+        message.startsWith('<!DOCTYPE') ||
+        message.startsWith('<html')) {
+      return null;
+    }
+    return message;
+  }
+
   /*
    * Is function ka maqsad employee ki face image backend par enroll karna hai.
    */
@@ -133,8 +650,7 @@ class ApiService {
         streamedResponse,
       ).timeout(_requestTimeout);
     } on TimeoutException {
-      _client.close();
-      if (_ownsClient) _client = http.Client();
+      _resetOwnedClientAfterTimeout();
       throw const ApiException(
         'Face enrollment request timed out. Please try again.',
         kind: ApiFailureKind.timeout,
@@ -216,8 +732,7 @@ class ApiService {
         streamedResponse,
       ).timeout(_requestTimeout);
     } on TimeoutException {
-      _client.close();
-      if (_ownsClient) _client = http.Client();
+      _resetOwnedClientAfterTimeout();
       throw const ApiException(
         'Verification request timed out. Please try again.',
         kind: ApiFailureKind.timeout,

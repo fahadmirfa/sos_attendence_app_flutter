@@ -1,26 +1,34 @@
 import 'package:flutter/material.dart';
 
+import '../services/api_service.dart';
 import '../services/auth_repository.dart';
+import '../services/session_store.dart';
 
 /*
  * Is provider ka maqsad login aur employee account state app mein share karna hai.
  */
 class AuthProvider extends ChangeNotifier {
   /*
-   * Is constructor ka maqsad auth repository set karna ya local repository lena hai.
+   * Is constructor ka maqsad API auth repository set karna ya test fake lena hai.
    */
-  AuthProvider({AuthRepository? repository})
-    : _repository = repository ?? LocalAuthRepository();
+  AuthProvider({AuthRepository? repository, SessionStore? sessionStore})
+    : _repository = repository ?? ApiAuthRepository(),
+      _sessionStore = sessionStore ?? SessionStore();
 
   final AuthRepository _repository;
+  final SessionStore _sessionStore;
 
   String _employeeCode = '';
   String _employeeName = '';
+  String _employeeImageUrl = '';
+  String _authToken = '';
   String _password = '';
+  String _loginError = '';
 
   bool _isPasswordVisible = false;
   bool _isLoading = false;
   bool _isAuthenticated = false;
+  bool _isSessionRestored = false;
 
   /*
    * Is getter ka maqsad current signed-in employee ID dena hai.
@@ -31,6 +39,14 @@ class AuthProvider extends ChangeNotifier {
    * Is getter ka maqsad current signed-in employee ka saved naam dena hai.
    */
   String get employeeName => _employeeName;
+
+  // Profile image URL returned by the PHP API.
+  String get employeeImageUrl => _employeeImageUrl;
+
+  // Keep the returned API token in memory for later authenticated API calls.
+  String get authToken => _authToken;
+
+  String get loginError => _loginError;
 
   /*
    * Is getter ka maqsad login form ke current password ko read karwana hai.
@@ -52,11 +68,41 @@ class AuthProvider extends ChangeNotifier {
    */
   bool get isAuthenticated => _isAuthenticated;
 
+  bool get isSessionRestored => _isSessionRestored;
+
+  // Restore the saved session when the app starts; no password is stored.
+  Future<void> restoreSession() async {
+    if (_isSessionRestored) return;
+    try {
+      final saved = await _sessionStore.read();
+      if (saved != null) {
+        _authToken = saved['token']!;
+        _employeeCode = saved['employee_id']!;
+        _employeeName = saved['employee_name']!;
+        _employeeImageUrl = saved['employee_image_url']!;
+        _isAuthenticated = true;
+      } else {
+        await _sessionStore.clear();
+      }
+    } catch (_) {
+      // If local storage is unavailable, safely return to the login screen.
+      _authToken = '';
+      _employeeCode = '';
+      _employeeName = '';
+      _employeeImageUrl = '';
+      _isAuthenticated = false;
+    } finally {
+      _isSessionRestored = true;
+      notifyListeners();
+    }
+  }
+
   /*
    * Is function ka maqsad login form ka employee code state mein rakhna hai.
    */
   void setEmployeeCode(String value) {
     _employeeCode = value;
+    _loginError = '';
     notifyListeners();
   }
 
@@ -65,6 +111,7 @@ class AuthProvider extends ChangeNotifier {
    */
   void setPassword(String value) {
     _password = value;
+    _loginError = '';
     notifyListeners();
   }
 
@@ -80,7 +127,13 @@ class AuthProvider extends ChangeNotifier {
    * Is function ka maqsad credentials verify karke signed-in user load karna hai.
    */
   Future<bool> login() async {
+    _loginError = '';
+    _isAuthenticated = false;
+    _employeeName = '';
+    _employeeImageUrl = '';
+    _authToken = '';
     if (_employeeCode.trim().isEmpty || _password.isEmpty) {
+      _loginError = 'Enter your ERP number and password.';
       return false;
     }
 
@@ -88,18 +141,41 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final authenticated = await _repository.authenticate(
+      final response = await _repository.authenticate(
         employeeId: _employeeCode.trim(),
         password: _password,
       );
-      _isAuthenticated = authenticated;
-      if (authenticated) {
-        _employeeCode = _employeeCode.trim();
-        _employeeName = await _repository.employeeName(_employeeCode) ?? '';
+      final user = response['data'];
+      if (response['success'] != true || user is! Map<String, dynamic>) {
+        _loginError = 'Login response did not contain employee data.';
+        return false;
       }
-      return authenticated;
+
+      _employeeCode = user['erp_number']?.toString().trim() ?? '';
+      _employeeName = user['name']?.toString().trim() ?? '';
+      _employeeImageUrl = user['image_url']?.toString().trim() ?? '';
+      _authToken = response['token']?.toString() ?? '';
+      if (_employeeCode.isEmpty ||
+          _employeeName.isEmpty ||
+          _authToken.isEmpty) {
+        _loginError = 'Login response is missing required employee details.';
+        return false;
+      }
+      await _sessionStore.save(
+        token: _authToken,
+        employeeId: _employeeCode,
+        employeeName: _employeeName,
+        employeeImageUrl: _employeeImageUrl,
+      );
+      _isAuthenticated = true;
+      return true;
+    } on ApiException catch (error) {
+      _isAuthenticated = false;
+      _loginError = error.message;
+      return false;
     } catch (_) {
       _isAuthenticated = false;
+      _loginError = 'Login could not be completed. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -108,45 +184,25 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /*
-   * Is function ka maqsad registration se pehle account maujood hona check karna hai.
-   */
-  Future<bool> hasLocalAccount(String employeeId) =>
-      _repository.hasAccount(employeeId);
-
-  /*
-   * Is function ka maqsad naya employee account local repository mein save karna hai.
-   */
-  Future<void> createLocalAccount({
-    required String employeeId,
-    required String name,
-    required String password,
-  }) => _repository.createAccount(
-    employeeId: employeeId,
-    name: name,
-    password: password,
-  );
-
-  /*
-   * Is function ka maqsad registration ke baad login form ko employee ID se bharna hai.
-   */
-  void prepareLogin(String employeeId) {
-    _employeeCode = employeeId.trim();
-    _employeeName = '';
-    _password = '';
-    _isAuthenticated = false;
-    notifyListeners();
-  }
-
-  /*
    * Is function ka maqsad logout par sensitive aur signed-in state clear karna hai.
    */
-  void logout() {
+  Future<void> logout() async {
     _isAuthenticated = false;
     _employeeCode = '';
     _employeeName = '';
+    _employeeImageUrl = '';
+    _authToken = '';
     _password = '';
+    _loginError = '';
     _isPasswordVisible = false;
 
+    await _sessionStore.clear();
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _repository.close();
+    super.dispose();
   }
 }
