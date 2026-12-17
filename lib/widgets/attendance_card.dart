@@ -30,61 +30,82 @@ class AttendanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: isLoading ? null : onTap,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
-        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: color.withValues(alpha: 0.13)),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: const Color(0xFFF0F0F4)),
           boxShadow: [
             BoxShadow(
               color: AppColors.textPrimary.withValues(alpha: 0.055),
-              blurRadius: 20,
+              blurRadius: 24,
               offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Container(
-              height: 50,
-              width: 50,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.11),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: isLoading
-                  ? Padding(
-                      padding: const EdgeInsets.all(13),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        valueColor: AlwaysStoppedAnimation<Color>(color),
-                      ),
-                    )
-                  : Icon(icon, color: color, size: 25),
-            ),
-            const SizedBox(height: 13),
-            Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.25,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            Positioned(
+              left: -12,
+              right: -12,
+              bottom: -20,
+              child: SizedBox(
+                height: 54,
+                child: CustomPaint(painter: _CardWavePainter(color)),
               ),
             ),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Icon(
-                Icons.arrow_forward_rounded,
-                color: color.withValues(alpha: 0.8),
-                size: 18,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    height: 64,
+                    width: 64,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                    child: isLoading
+                        ? Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor: AlwaysStoppedAnimation<Color>(color),
+                            ),
+                          )
+                        : Icon(icon, color: color, size: 32),
+                  ),
+                  const SizedBox(height: 11),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                height: 25,
+                width: 25,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.arrow_forward_rounded, color: color, size: 16),
               ),
             ),
           ],
@@ -92,4 +113,26 @@ class AttendanceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CardWavePainter extends CustomPainter {
+  const _CardWavePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 15)
+      ..cubicTo(size.width * .20, 45, size.width * .33, 4, size.width * .50, 20)
+      ..cubicTo(size.width * .68, 39, size.width * .80, 8, size.width, 23)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.07));
+  }
+
+  @override
+  bool shouldRepaint(covariant _CardWavePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -1,8 +1,10 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/navigation_provider.dart';
+import '../../services/notification_service.dart';
 import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 
@@ -26,6 +28,10 @@ class SplashScreen extends StatefulWidget {
  * Is state class ka maqsad splash timer aur screen lifecycle sambhalna hai.
  */
 class _SplashScreenState extends State<SplashScreen> {
+  String? _locationBlockMessage;
+  bool _checkingLocation = true;
+  bool _locationPermissionPermanentlyDenied = false;
+
   @override
   /*
    * Is function ka maqsad splash shuru karke kuch dair baad login kholna hai.
@@ -43,8 +49,19 @@ class _SplashScreenState extends State<SplashScreen> {
     ]);
     if (!mounted) return;
 
+    final locationMessage = await _checkLocationForMocking();
+    if (!mounted) return;
+    if (locationMessage != null) {
+      setState(() {
+        _locationBlockMessage = locationMessage;
+        _checkingLocation = false;
+      });
+      return;
+    }
+
     final Widget nextScreen;
     if (auth.isAuthenticated) {
+      NotificationService.requestPermissionAndRegister(auth.authToken);
       context.read<NavigationProvider>().showHome();
       nextScreen = const HomeScreen();
     } else {
@@ -55,6 +72,57 @@ class _SplashScreenState extends State<SplashScreen> {
       context,
       MaterialPageRoute(builder: (_) => nextScreen),
     );
+  }
+
+  Future<String?> _checkLocationForMocking() async {
+    _locationPermissionPermanentlyDenied = false;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return 'Turn on Location Services to continue.';
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        _locationPermissionPermanentlyDenied = true;
+        return 'Allow location access in Settings to continue.';
+      }
+      if (permission == LocationPermission.denied) {
+        return 'Location permission is required to verify this device.';
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
+      debugPrint('SPLASH_LOCATION_IS_MOCKED: ${position.isMocked}');
+      if (position.isMocked) {
+        return 'Mock location detected. Turn off the fake location app and try again.';
+      }
+      return null;
+    } catch (error) {
+      return 'Could not verify your location. Check Location Services and try again.';
+    }
+  }
+
+  Future<void> _retryLocationCheck() async {
+    setState(() {
+      _checkingLocation = true;
+      _locationBlockMessage = null;
+    });
+    await _restoreSessionAndContinue();
+  }
+
+  Future<void> _openLocationSettings() async {
+    if (_locationPermissionPermanentlyDenied) {
+      await Geolocator.openAppSettings();
+    } else {
+      await Geolocator.openLocationSettings();
+    }
   }
 
   @override
@@ -134,14 +202,46 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ),
                     const SizedBox(height: 42),
-                    SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white.withValues(alpha: 0.9),
+                    if (_checkingLocation)
+                      SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      )
+                    else ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 28),
+                        child: Text(
+                          _locationBlockMessage ?? 'Location check required.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            height: 1.45,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _openLocationSettings,
+                        icon: const Icon(Icons.settings_rounded),
+                        label: const Text('Open Settings'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF9F171D),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _retryLocationCheck,
+                        child: const Text(
+                          'Try again',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

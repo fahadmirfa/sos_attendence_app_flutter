@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "193851968080",
+    "project_id": "sos-attendance",
+    "storage_bucket": "sos-attendance.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:193851968080:android:fc368a7202cb099dc35f55",
+        "android_client_info": {
+          "package_name": "com.sosattendencepakistan.sos_attendence_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkCGd-0-aJAb3naYDB9Y_urD3lmYPyQ_k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

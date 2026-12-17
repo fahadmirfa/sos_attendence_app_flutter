@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_repository.dart';
 import '../services/session_store.dart';
+import '../services/notification_service.dart';
 
 /*
  * Is provider ka maqsad login aur employee account state app mein share karna hai.
@@ -69,6 +70,19 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
 
   bool get isSessionRestored => _isSessionRestored;
+
+  Future<void> updateEmployeeImageUrl(String imageUrl) async {
+    final normalizedUrl = imageUrl.trim();
+    if (normalizedUrl.isEmpty) return;
+    await _sessionStore.save(
+      token: _authToken,
+      employeeId: _employeeCode,
+      employeeName: _employeeName,
+      employeeImageUrl: normalizedUrl,
+    );
+    _employeeImageUrl = normalizedUrl;
+    notifyListeners();
+  }
 
   // Restore the saved session when the app starts; no password is stored.
   Future<void> restoreSession() async {
@@ -168,6 +182,7 @@ class AuthProvider extends ChangeNotifier {
         employeeImageUrl: _employeeImageUrl,
       );
       _isAuthenticated = true;
+      NotificationService.requestPermissionAndRegister(_authToken);
       return true;
     } on ApiException catch (error) {
       _isAuthenticated = false;

@@ -163,7 +163,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
         }
       }
 
-      throw Exception('Unable to start a front or back camera: $lastCameraError');
+      throw Exception(
+        'Unable to start a front or back camera: $lastCameraError',
+      );
     } catch (error) {
       if (!mounted) return;
 
@@ -449,6 +451,14 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
           _boxColor = Colors.red;
           _statusMessage = 'Verification failed after ${maxAttempts} attempts.';
         });
+        Navigator.of(context).pop(
+          AttendanceSubmissionResult(
+            isSuccess: false,
+            title: 'Verification failed',
+            message:
+                'Face verification could not be completed after $maxAttempts attempts.',
+          ),
+        );
       }
     } catch (error) {
       debugPrint('Attendance verification error: $error');
@@ -495,11 +505,8 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
     var isSuccess = false;
 
     try {
-      final locationAge = DateTime.now().difference(
-        widget.locationCapturedAt,
-      );
-      if (locationAge.isNegative ||
-          locationAge > const Duration(minutes: 2)) {
+      final locationAge = DateTime.now().difference(widget.locationCapturedAt);
+      if (locationAge.isNegative || locationAge > const Duration(minutes: 2)) {
         throw const ApiException(
           'The location check expired before attendance was recorded. Please scan the office QR code again.',
           kind: ApiFailureKind.invalidResponse,
@@ -753,7 +760,36 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen> {
       return const ColoredBox(color: Colors.black);
     }
 
-    return Positioned.fill(child: CameraPreview(_cameraController!));
+    final controller = _cameraController!;
+    return Positioned.fill(
+      child: ClipRect(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isLandscape =
+                MediaQuery.orientationOf(context) == Orientation.landscape;
+            final previewAspectRatio = isLandscape
+                ? controller.value.aspectRatio
+                : 1 / controller.value.aspectRatio;
+            final viewportAspectRatio =
+                constraints.maxWidth / constraints.maxHeight;
+            final previewWidth = previewAspectRatio > viewportAspectRatio
+                ? constraints.maxHeight * previewAspectRatio
+                : constraints.maxWidth;
+            final previewHeight = previewAspectRatio > viewportAspectRatio
+                ? constraints.maxHeight
+                : constraints.maxWidth / previewAspectRatio;
+
+            return Center(
+              child: SizedBox(
+                width: previewWidth,
+                height: previewHeight,
+                child: CameraPreview(controller),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /*

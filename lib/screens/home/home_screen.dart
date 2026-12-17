@@ -15,6 +15,7 @@ import '../../widgets/custom_bottom_navigation.dart';
 import '../history/history_screen.dart';
 import '../profile/profile_screen.dart';
 import 'official_visit_screen.dart';
+import 'notifications_screen.dart';
 
 /*
  * Is screen ka maqsad dashboard, history aur profile tabs ko ek jagah dikhana hai.
@@ -267,80 +268,91 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final titles = ['Dashboard', 'Attendance History', 'My Profile'];
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF5F6F8),
+          backgroundColor: navigation.selectedIndex == 0
+              ? const Color(0xFFF0F2FC)
+              : const Color(0xFFF7F7FB),
+          extendBodyBehindAppBar: navigation.selectedIndex == 0,
 
-          appBar: AppBar(
-            backgroundColor: const Color(0xFFF5F6F8),
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            titleSpacing: 22,
-            title: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    'assets/logo.png',
-                    height: 42,
-                    width: 42,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          appBar: navigation.selectedIndex == 0
+              ? null
+              : AppBar(
+                  backgroundColor: const Color(0xFFF7F7FB),
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  toolbarHeight: 78,
+                  titleSpacing: 18,
+                  title: Row(
                     children: [
-                      Text(
-                        titles[navigation.selectedIndex],
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          'assets/logo.png',
+                          height: 50,
+                          width: 50,
+                          fit: BoxFit.cover,
                         ),
                       ),
-                      const Text(
-                        'SOS Attendence',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              navigation.selectedIndex == 0
+                                  ? 'SOS Attendance'
+                                  : titles[navigation.selectedIndex],
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                              ),
+                            ),
+                            const Text(
+                              'Stay Connected, Stay Productive',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 18),
-                child: Material(
-                  color: Colors.white,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: 'Notifications',
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('No new notifications.'),
+                  actions: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 18),
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Notifications',
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: AppColors.primary,
+                            size: 23,
+                          ),
                         ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.primary,
-                      size: 23,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-            ],
-          ),
 
-          body: IndexedStack(
-            index: navigation.selectedIndex,
-            children: _homePages,
-          ),
+          body: navigation.selectedIndex == 0
+              ? IndexedStack(
+                  index: navigation.selectedIndex,
+                  children: _homePages,
+                )
+              : IndexedStack(
+                  index: navigation.selectedIndex,
+                  children: _homePages,
+                ),
 
           bottomNavigationBar: const CustomBottomNavigation(),
         );
@@ -370,6 +382,119 @@ class _DashboardContentState extends State<_DashboardContent> {
     if (hour < 12) return 'Good morning';
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
+  }
+
+  Widget _buildReferenceHeader(BuildContext context, String name) {
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 370;
+
+    return SizedBox(
+      height: compact ? 138 : 148,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned(
+            top: -MediaQuery.paddingOf(context).top,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: const ColoredBox(color: Color(0xFFF0F2FC)),
+          ),
+          Positioned.fill(
+            child: CustomPaint(painter: _AbstractHeaderPainter()),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  height: compact ? 58 : 64,
+                  width: compact ? 58 : 64,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .94),
+                    borderRadius: BorderRadius.circular(19),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.textPrimary.withValues(alpha: .08),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Image.asset('assets/logo.png', fit: BoxFit.contain),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(width: 1, height: 58, color: const Color(0xFF66758C)),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _greetingForNow(),
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: AppColors.textPrimary.withValues(alpha: .88),
+                          fontSize: compact ? 13 : 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFF102746),
+                          fontSize: compact ? 18 : 20,
+                          height: 1.08,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.4,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Container(
+                        width: 58,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Material(
+                  color: Colors.white.withValues(alpha: .96),
+                  shape: const CircleBorder(),
+                  elevation: 2,
+                  child: IconButton(
+                    tooltip: 'Notifications',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const NotificationsScreen(),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /*
@@ -477,132 +602,175 @@ class _DashboardContentState extends State<_DashboardContent> {
           auth.employeeName.isNotEmpty ? auth.employeeName : auth.employeeCode,
     );
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.only(bottom: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _greetingForNow(),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            ],
-          ),
-          const SizedBox(height: 22),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF8F171C), Color(0xFFC62828), Color(0xFFE04742)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.24),
-                  blurRadius: 26,
-                  offset: const Offset(0, 12),
-                ),
-              ],
+            color: const Color(0xFFF0F2FC),
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            child: _buildReferenceHeader(
+              context,
+              employeeName.isEmpty ? 'Welcome back' : employeeName,
             ),
-            child: Stack(
+          ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Positioned(
-                  right: -18,
-                  top: -26,
-                  child: Container(
-                    width: 150,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        width: 24,
-                      ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFF8F171C),
+                        Color(0xFFC62828),
+                        Color(0xFFE04742),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.24),
+                        blurRadius: 26,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
                   ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.verified_rounded,
-                          color: const Color(0xFFFFD166),
-                          size: 17,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'ATTENDANCE PORTAL',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.35,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -18,
+                        top: -26,
+                        child: Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.10),
+                              width: 24,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      employeeName.isEmpty ? 'Welcome back' : employeeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
                       ),
-                    ),
-                    const SizedBox(height: 11),
-                    Text(
-                      'Your attendance and official visits, all in one place.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.82),
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.20),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Icon(Icons.shield_rounded, color: Colors.white, size: 15),
-                          SizedBox(width: 7),
+                          const Icon(
+                            Icons.verified_user_rounded,
+                            color: Colors.white,
+                            size: 54,
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            width: 1,
+                            height: 58,
+                            color: Colors.white.withValues(alpha: .62),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 6,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Attendance Portal',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Your attendance and official visits, all in one place.',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .88),
+                                    fontSize: 10,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: .88),
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Secure\nEmployee Access',
+                                      maxLines: 2,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 3),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: Colors.white,
+                                    size: 15,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            'Secure employee access',
+                            'What would you like to do?',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 5),
+                          Text(
+                            'Your attendance actions',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],
@@ -610,106 +778,141 @@ class _DashboardContentState extends State<_DashboardContent> {
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 28),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 17),
+
+                Row(
                   children: [
-                    Text(
-                      'What would you like to do?',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                    Expanded(
+                      child: AttendanceCard(
+                        title: 'Check In',
+                        icon: Icons.login_rounded,
+                        color: AppColors.success,
+                        isLoading: _attendanceCheckInProgress,
+                        onTap: () => unawaited(
+                          _openAttendanceScanner(context, 'Check In'),
+                        ),
                       ),
                     ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Your attendance actions',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: AttendanceCard(
+                        title: 'Check Out',
+                        icon: Icons.logout_rounded,
+                        color: AppColors.danger,
+                        isLoading: _attendanceCheckInProgress,
+                        onTap: () => unawaited(
+                          _openAttendanceScanner(context, 'Check Out'),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 17),
-
-          Row(
-            children: [
-              Expanded(
-                child: AttendanceCard(
-                  title: 'Check In',
-                  icon: Icons.login_rounded,
-                  color: AppColors.success,
-                  isLoading: _attendanceCheckInProgress,
-                  onTap: () =>
-                      unawaited(_openAttendanceScanner(context, 'Check In')),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: AttendanceCard(
-                  title: 'Check Out',
-                  icon: Icons.logout_rounded,
-                  color: AppColors.danger,
-                  isLoading: _attendanceCheckInProgress,
-                  onTap: () =>
-                      unawaited(_openAttendanceScanner(context, 'Check Out')),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 0,
-            childAspectRatio: 1.04,
-            children: [
-              AttendanceCard(
-                title: 'Official Visit Attendance',
-                icon: Icons.business_center_outlined,
-                color: AppColors.warning,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OfficialVisitScreen()),
-                  );
-                },
-              ),
-              AttendanceCard(
-                title: 'Visit Attendance History',
-                icon: Icons.history_rounded,
-                color: Colors.blue,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const OfficialVisitHistoryScreen(),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                  childAspectRatio: 1.04,
+                  children: [
+                    AttendanceCard(
+                      title: 'Official Visit Attendance',
+                      icon: Icons.business_center_outlined,
+                      color: AppColors.warning,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const OfficialVisitScreen(),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
-            ],
+                    AttendanceCard(
+                      title: 'Visit Attendance History',
+                      icon: Icons.history_rounded,
+                      color: Colors.blue,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const OfficialVisitHistoryScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _AbstractHeaderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFFF0F2FC), Color(0xFFE5E9FA), Color(0xFFFFEEF2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(bounds),
+    );
+    final red = Path()
+      ..moveTo(0, size.height * .79)
+      ..cubicTo(
+        size.width * .25,
+        size.height * 1.02,
+        size.width * .55,
+        size.height * .95,
+        size.width,
+        size.height * .71,
+      )
+      ..lineTo(size.width, size.height * .81)
+      ..cubicTo(
+        size.width * .56,
+        size.height * 1.04,
+        size.width * .22,
+        size.height * 1.07,
+        0,
+        size.height * .88,
+      )
+      ..close();
+    canvas.drawPath(red, Paint()..color = AppColors.primary);
+    final navy = Path()
+      ..moveTo(0, size.height * .87)
+      ..cubicTo(
+        size.width * .30,
+        size.height * 1.08,
+        size.width * .65,
+        size.height,
+        size.width,
+        size.height * .79,
+      )
+      ..lineTo(size.width, size.height * .88)
+      ..cubicTo(
+        size.width * .62,
+        size.height * 1.08,
+        size.width * .28,
+        size.height * 1.11,
+        0,
+        size.height * .96,
+      )
+      ..close();
+    canvas.drawPath(navy, Paint()..color = const Color(0xFF102746));
+  }
+
+  @override
+  bool shouldRepaint(covariant _AbstractHeaderPainter oldDelegate) => false;
 }
 
 class _AttendanceResultDialog extends StatefulWidget {
@@ -723,7 +926,9 @@ class _AttendanceResultDialog extends StatefulWidget {
 }
 
 class _AttendanceResultDialogState extends State<_AttendanceResultDialog> {
-  static const _displayDuration = Duration(seconds: 1);
+  Duration get _displayDuration => widget.result.title == 'Verification failed'
+      ? const Duration(seconds: 2)
+      : const Duration(seconds: 1);
   Timer? _dismissTimer;
 
   @override
@@ -776,9 +981,7 @@ class _AttendanceResultDialogState extends State<_AttendanceResultDialog> {
                   ],
                 ),
                 child: Icon(
-                  isSuccess
-                      ? Icons.check_circle_rounded
-                      : Icons.error_rounded,
+                  isSuccess ? Icons.check_circle_rounded : Icons.error_rounded,
                   color: accent,
                   size: 47,
                 ),

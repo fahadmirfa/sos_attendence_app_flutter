@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../utils/app_colors.dart';
+import 'edit_profile_image_screen.dart';
 
 /* Shows the signed-in employee's profile and session controls. */
 class ProfileScreen extends StatelessWidget {
@@ -18,7 +19,6 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
@@ -76,6 +76,16 @@ class ProfileScreen extends StatelessWidget {
                         letterSpacing: 0.8,
                       ),
                     ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EditProfileImageScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_rounded, size: 16),
+                    label: const Text('Edit photo'),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
                   ),
                 ],
               ),

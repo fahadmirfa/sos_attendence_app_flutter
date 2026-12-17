@@ -31,7 +31,9 @@ class QRScannerScreen extends StatefulWidget {
  * Is state class ka maqsad scanner controller aur QR scan lifecycle manage karna hai.
  */
 class _QRScannerScreenState extends State<QRScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController();
+  final MobileScannerController _controller = MobileScannerController(
+    initialZoom: 0.25,
+  );
 
   bool _isScanned = false;
   bool _isCheckingOffice = false;

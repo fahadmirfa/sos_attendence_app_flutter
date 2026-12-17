@@ -76,10 +76,29 @@ class ApiConfig {
     defaultValue:
         'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/official_visit/official_visit_history.php',
   );
-  static const String officialVisitHistoryDetailsApiUrl = String.fromEnvironment(
+  static const String
+  officialVisitHistoryDetailsApiUrl = String.fromEnvironment(
     'OFFICIAL_VISIT_HISTORY_DETAILS_API_URL',
     defaultValue:
         'http://sosbusinessanalysis.com/sosattendance_app/backend/api/attendance/official_visit/official_visit_history_details.php',
+  );
+
+  static const String updateFcmApiUrl = String.fromEnvironment(
+    'UPDATE_FCM_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/update_fcm.php',
+  );
+
+  static const String notificationsHistoryApiUrl = String.fromEnvironment(
+    'NOTIFICATIONS_HISTORY_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/notifications_history.php',
+  );
+
+  static const String editProfileImageApiUrl = String.fromEnvironment(
+    'EDIT_PROFILE_IMAGE_API_URL',
+    defaultValue:
+        'http://sosbusinessanalysis.com/sosattendance_app/backend/api/profile_setting/edit_image.php',
   );
 
   @visibleForTesting
