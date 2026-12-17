@@ -80,9 +80,11 @@ class EditProfileImageProvider extends ChangeNotifier {
     try {
       final response = await _apiService.updateProfileImage(imagePath);
       final data = response['data'];
-      return data is Map<String, dynamic>
+      final imageUrl = data is Map<String, dynamic>
           ? data['image']?.toString().trim()
           : null;
+      debugPrint('Profile image URL returned by API: $imageUrl');
+      return imageUrl;
     } on ApiException catch (error) {
       _error = error.message;
     } catch (_) {
