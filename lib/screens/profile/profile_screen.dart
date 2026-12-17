@@ -7,7 +7,9 @@ import 'edit_profile_image_screen.dart';
 
 /* Shows the signed-in employee's profile and session controls. */
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onProfileImageUpdated});
+
+  final Future<void> Function()? onProfileImageUpdated;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +82,9 @@ class ProfileScreen extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const EditProfileImageScreen(),
+                        builder: (_) => EditProfileImageScreen(
+                          onProfileImageUpdated: onProfileImageUpdated,
+                        ),
                       ),
                     ),
                     icon: const Icon(Icons.edit_rounded, size: 16),

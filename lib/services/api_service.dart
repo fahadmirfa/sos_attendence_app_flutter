@@ -864,6 +864,7 @@ class ApiService {
     required String employeeId,
     required Uint8List imageBytes,
     required String filename,
+    bool replace = false,
   }) async {
     final normalizedId = employeeId.trim();
     if (normalizedId.isEmpty) {
@@ -896,7 +897,12 @@ class ApiService {
 
     final uri = Uri.parse(
       ApiConfig.employeeRegistration,
-    ).replace(queryParameters: {'employee_id': normalizedId});
+    ).replace(
+      queryParameters: {
+        'employee_id': normalizedId,
+        if (replace) 'replace': 'true',
+      },
+    );
     final request = http.MultipartRequest('POST', uri)
       ..headers.addAll(_authenticationHeaders)
       ..files.add(

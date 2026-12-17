@@ -9,20 +9,26 @@ import '../../utils/app_colors.dart';
 import 'capture_profile_image_screen.dart';
 
 class EditProfileImageScreen extends StatelessWidget {
-  const EditProfileImageScreen({super.key});
+  const EditProfileImageScreen({super.key, this.onProfileImageUpdated});
+
+  final Future<void> Function()? onProfileImageUpdated;
 
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
     return ChangeNotifierProvider(
       create: (_) => EditProfileImageProvider(authToken: auth.authToken),
-      child: const _EditProfileImageView(),
+      child: _EditProfileImageView(
+        onProfileImageUpdated: onProfileImageUpdated,
+      ),
     );
   }
 }
 
 class _EditProfileImageView extends StatelessWidget {
-  const _EditProfileImageView();
+  const _EditProfileImageView({this.onProfileImageUpdated});
+
+  final Future<void> Function()? onProfileImageUpdated;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +230,7 @@ class _EditProfileImageView extends StatelessWidget {
                             );
                             return;
                           }
+                          await onProfileImageUpdated?.call();
                           if (context.mounted) Navigator.of(context).pop();
                         },
                   icon: provider.isUploading

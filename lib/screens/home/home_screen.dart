@@ -36,7 +36,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final List<Widget> _homePages = [
     const _DashboardContent(),
     HistoryScreen(key: _historyScreenKey),
-    const ProfileScreen(),
+    ProfileScreen(
+      onProfileImageUpdated: _replaceEmployeeFaceAfterProfileImageUpdate,
+    ),
   ];
 
   final ApiService _apiService = ApiService();
@@ -64,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _enrollEmployeeFace() async {
+  Future<void> _enrollEmployeeFace({bool replace = false}) async {
     if (_faceEnrollmentInProgress || !mounted) return;
     _faceEnrollmentInProgress = true;
     String? failureMessage;
@@ -89,10 +91,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         employeeId: auth.employeeCode,
         imageBytes: imageBytes,
         filename: filename,
+        replace: replace,
       );
     } on ApiException catch (error) {
       // An existing enrollment is already ready and should not interrupt Home.
-      if (error.statusCode == 400 &&
+      if (!replace && error.statusCode == 400 &&
           error.message.toLowerCase().contains('already registered')) {
         return;
       }
@@ -107,6 +110,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (failureMessage != null && mounted) {
       await _handleFaceEnrollmentFailure(failureMessage);
     }
+  }
+
+  Future<void> _replaceEmployeeFaceAfterProfileImageUpdate() async {
+    await _enrollEmployeeFace(replace: true);
   }
 
   Future<void> _handleFaceEnrollmentFailure(String message) async {
